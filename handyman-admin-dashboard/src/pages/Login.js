@@ -2,10 +2,9 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
+  signOut,
 } from "firebase/auth";
-import { auth, database } from "../firebase";
-import { ref, get, child } from "firebase/database";
+import { auth, loadAdminProfile } from "../firebase";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./../styles/Login.css";
 import loginImage from "../assets/dashboard-login-img.png";
@@ -34,17 +33,6 @@ function Login() {
     setPasswordValid(validatePassword(value));
   };
 
-  const loadAdminProfile = async (userEmail) => {
-    const dbRef = ref(database);
-    const snapshot = await get(child(dbRef, "admin"));
-    if (!snapshot.exists()) return null;
-    const admins = snapshot.val();
-    const adminList = Object.entries(admins)
-      .filter(([key]) => key !== "test")
-      .map(([id, data]) => ({ id, ...data }));
-    return adminList.find((u) => u.email === userEmail) || null;
-  };
-
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
@@ -59,58 +47,33 @@ function Login() {
     try {
       setIsLoading(true);
 
+      let credential;
       try {
-        await signInWithEmailAndPassword(auth, email, password);
+        credential = await signInWithEmailAndPassword(auth, email.trim(), password);
       } catch (signInErr) {
         if (
           signInErr.code === "auth/user-not-found" ||
           signInErr.code === "auth/invalid-credential" ||
           signInErr.code === "auth/wrong-password"
         ) {
-          // Firebase v9+ merges user-not-found and wrong-password into
-          // invalid-credential to prevent user enumeration.  We check
-          // RTDB to distinguish "not yet migrated" from "truly wrong pw".
-          const rtdbUser = await loadAdminProfile(email);
-          if (!rtdbUser) {
-            setError("Email not found.");
-            return;
-          }
-          if (rtdbUser.password !== password) {
-            setError("Incorrect password.");
-            return;
-          }
-          if (rtdbUser.status !== "active") {
-            setError(
-              "This account is currently inactive.<br />Please contact Admin for support."
-            );
-            return;
-          }
-          try {
-            await createUserWithEmailAndPassword(auth, email, password);
-          } catch (createErr) {
-            if (createErr.code === "auth/email-already-in-use") {
-              // User exists in Firebase Auth but password differs from RTDB
-              setError("Incorrect password.");
-              return;
-            }
-            throw createErr;
-          }
-        } else if (signInErr.code === "auth/too-many-requests") {
-          setError(
-            "Too many failed attempts. Please try again later."
-          );
+          setError("Incorrect email or password.");
           return;
-        } else {
-          throw signInErr;
         }
+        if (signInErr.code === "auth/too-many-requests") {
+          setError("Too many failed attempts. Please try again later.");
+          return;
+        }
+        throw signInErr;
       }
 
-      const profile = await loadAdminProfile(email);
+      const profile = await loadAdminProfile(credential.user.uid);
       if (!profile) {
-        setError("Email not found.");
+        await signOut(auth);
+        setError("This account does not have dashboard access.");
         return;
       }
       if (profile.status !== "active") {
+        await signOut(auth);
         setError(
           "This account is currently inactive.<br />Please contact Admin for support."
         );

@@ -23,3 +23,13 @@ The default mode uses the repository's Firebase configuration. Set
 npm test -- --watchAll=false
 npm run build
 ```
+
+Security rules are tested against local emulators. This needs the Firebase CLI
+and Java 21 or newer:
+
+```bash
+cd rules-tests && npm install && npm test
+```
+
+Don't deploy the rules before existing accounts are migrated. See "Moving
+existing accounts to these rules" in the HandymanApp README.

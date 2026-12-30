@@ -39,11 +39,21 @@ def seed(database_host, auth_host, fixture, database_namespace, auth_project_id)
         f"http://{auth_host}/identitytoolkit.googleapis.com/v1/accounts:signUp"
         "?key=emulator-key"
     )
-    request_json(sign_up_url, "POST", {
+    login = request_json(sign_up_url, "POST", {
         "email": "admin@example.com",
         "password": "admin123",
         "returnSecureToken": True,
     })
+
+    # Admin records are keyed by login uid, and passwords live only in Firebase Auth.
+    profile = dict(data["admin"]["eval-admin"])
+    profile.pop("password", None)
+    request_json(
+        f"http://{database_host}/admin.json?ns={database_namespace}",
+        "PUT",
+        {login["localId"]: profile},
+        {"Authorization": "Bearer owner"},
+    )
 
 
 def main():

@@ -1,0 +1,11 @@
+{
+  "database": { "rules": "database.rules.json" },
+  "firestore": { "rules": "firestore.rules" },
+  "storage": { "rules": "storage.rules" },
+  "emulators": {
+    "database": { "port": 9405 },
+    "firestore": { "port": 9480 },
+    "storage": { "port": 9499 },
+    "ui": { "enabled": false }
+  }
+}

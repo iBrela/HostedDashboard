@@ -13,9 +13,9 @@ import {
   Alert,
   Fade,
 } from "react-bootstrap";
-import { database } from "../firebase";
+import { sendPasswordResetEmail } from "firebase/auth";
+import { auth, createLogin, database } from "../firebase";
 import { ref, onValue, set, remove } from "firebase/database";
-import { v4 as uuidv4 } from "uuid";
 import { formatDistanceToNow } from "date-fns";
 import StickyHeader from "../components/StickyHeader";
 import ConfirmModal from "../components/ConfirmModal";
@@ -107,7 +107,7 @@ const [isProcessing, setIsProcessing] = useState(false);
   const handleAddNewAdmin = () => {
     const timestamp = new Date().toISOString();
     const newAdmin = {
-      id: uuidv4(),
+      id: null,
       firstName: "",
       lastName: "",
       email: "",
@@ -144,8 +144,7 @@ const [isProcessing, setIsProcessing] = useState(false);
     if (!selectedAdmin.firstName.trim()) errors.firstName = "First name is required.";
     if (!selectedAdmin.lastName.trim()) errors.lastName = "Last name is required.";
     if (!selectedAdmin.email.trim()) errors.email = "Email is required.";
-    if (!selectedAdmin.password?.trim()) errors.password = "Password is required.";
-    if (!selectedAdmin.password || selectedAdmin.password.length < 6)
+    if (isNewAdmin && (selectedAdmin.password || "").length < 6)
       errors.password = "Password must be at least 6 characters.";
   
     if (Object.keys(errors).length > 0) {
@@ -161,13 +160,18 @@ const [isProcessing, setIsProcessing] = useState(false);
     setConfirmAction(() => async () => {
       setIsProcessing(true);
       try {
+        // The password goes to Firebase Auth only; it is never saved in the database.
+        const { password, id, ...profile } = selectedAdmin;
+        const email = profile.email.trim();
+        const uid = isNewAdmin ? await createLogin(email, password) : id;
         const updatedAdmin = {
-          ...selectedAdmin,
+          ...profile,
+          email,
           lastUpdated: new Date().toISOString(),
           ...(isNewAdmin && { dateCreated: new Date().toISOString() }),
         };
   
-        await set(ref(database, `admin/${selectedAdmin.id}`), updatedAdmin);
+        await set(ref(database, `admin/${uid}`), updatedAdmin);
         showNotification(
           isNewAdmin
             ? `${selectedAdmin.firstName} ${selectedAdmin.lastName} created successfully.`
@@ -176,7 +180,12 @@ const [isProcessing, setIsProcessing] = useState(false);
         setShowModal(false);
       } catch (error) {
         console.error("Failed to update admin:", error);
-        showNotification("❌ Failed to save changes.", "danger");
+        showNotification(
+          error.code === "auth/email-already-in-use"
+            ? "❌ This email already has a login. Use a different email."
+            : "❌ Failed to save changes.",
+          "danger"
+        );
       }
       setIsProcessing(false);
       setShowConfirmModal(false);
@@ -184,6 +193,17 @@ const [isProcessing, setIsProcessing] = useState(false);
     setShowConfirmModal(true);
   };
   
+
+  const handlePasswordReset = async () => {
+    try {
+      await sendPasswordResetEmail(auth, selectedAdmin.email);
+      showNotification(`Password reset email sent to ${selectedAdmin.email}.`);
+    } catch (error) {
+      console.error("Failed to send password reset:", error);
+      showNotification("❌ Failed to send the password reset email.", "danger");
+    }
+    setShowModal(false);
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -410,6 +430,7 @@ const [isProcessing, setIsProcessing] = useState(false);
     type="email"
     value={selectedAdmin.email}
     onChange={handleChange}
+    disabled={!isNewAdmin}
     className={formErrors.email ? "is-invalid" : ""}
   />
   {formErrors.email && (
@@ -444,13 +465,22 @@ const [isProcessing, setIsProcessing] = useState(false);
 
 <Form.Group className="mb-3">
   <Form.Label>Password</Form.Label>
-  <Form.Control
-    name="password"
-    type="text"
-    value={selectedAdmin.password || ""}
-    onChange={handleChange}
-    className={formErrors.password ? "is-invalid" : ""}
-  />
+  {isNewAdmin ? (
+    <Form.Control
+      name="password"
+      type="password"
+      autoComplete="new-password"
+      value={selectedAdmin.password || ""}
+      onChange={handleChange}
+      className={formErrors.password ? "is-invalid" : ""}
+    />
+  ) : (
+    <div>
+      <Button variant="outline-secondary" size="sm" onClick={handlePasswordReset}>
+        Send password reset email
+      </Button>
+    </div>
+  )}
   {formErrors.password && (
     <div className="invalid-feedback">{formErrors.password}</div>
   )}

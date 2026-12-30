@@ -2,8 +2,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { ref, get, child } from "firebase/database";
-import { auth, database } from "../firebase";
+import { auth, loadAdminProfile } from "../firebase";
 
 const UserContext = createContext();
 
@@ -29,19 +28,9 @@ export const UserProvider = ({ children }) => {
       }
 
       try {
-        const dbRef = ref(database);
-        const snapshot = await get(child(dbRef, "admin"));
-        if (!snapshot.exists()) {
-          setCurrentUser(null);
-          return;
-        }
-        const admins = snapshot.val();
-        const adminList = Object.entries(admins)
-          .filter(([key]) => key !== "test")
-          .map(([id, data]) => ({ id, ...data }));
-        const profile = adminList.find((u) => u.email === firebaseUser.email);
+        const profile = await loadAdminProfile(firebaseUser.uid);
 
-        if (!profile) {
+        if (!profile || profile.status !== "active") {
           setCurrentUser(null);
           return;
         }

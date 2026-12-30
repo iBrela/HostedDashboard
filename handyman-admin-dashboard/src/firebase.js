@@ -1,6 +1,11 @@
-import { initializeApp } from "firebase/app";
-import { connectAuthEmulator, getAuth } from "firebase/auth";
-import { connectDatabaseEmulator, getDatabase } from "firebase/database";
+import { deleteApp, initializeApp } from "firebase/app";
+import {
+  connectAuthEmulator,
+  createUserWithEmailAndPassword,
+  getAuth,
+  signOut,
+} from "firebase/auth";
+import { connectDatabaseEmulator, get, getDatabase, ref } from "firebase/database";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 
@@ -33,4 +38,29 @@ if (authEmulatorUrl) {
 const storage = getStorage(app);
 const db = getFirestore(app);
 
-export { database, storage, db, auth };
+/** The signed-in person's own admin record (admin/{uid}), or null if they aren't an admin. */
+async function loadAdminProfile(uid) {
+  const snapshot = await get(ref(database, `admin/${uid}`));
+  return snapshot.exists() ? { ...snapshot.val(), id: uid } : null;
+}
+
+/**
+ * Creates a login without signing the current admin out, which is what
+ * createUserWithEmailAndPassword does on the main app.
+ */
+async function createLogin(email, password) {
+  const secondaryApp = initializeApp(firebaseConfig, `create-login-${Date.now()}`);
+  try {
+    const secondaryAuth = getAuth(secondaryApp);
+    if (authEmulatorUrl) {
+      connectAuthEmulator(secondaryAuth, authEmulatorUrl, { disableWarnings: true });
+    }
+    const { user } = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+    await signOut(secondaryAuth);
+    return user.uid;
+  } finally {
+    await deleteApp(secondaryApp);
+  }
+}
+
+export { database, storage, db, auth, loadAdminProfile, createLogin };
