@@ -40,7 +40,7 @@ Manual setup and troubleshooting are in
 
 ## Development server
 
-Every push to `development` that changes the dashboard is tested and put on the development server. The setup is in
+Every push to `development` is tested and put on the development server. The setup is in
 `deploy/README.md` in the HandymanBackend repository. On the server the dashboard and the API share one address, so no
 setting is needed. For another address, set `REACT_APP_API_URL` when building.
 

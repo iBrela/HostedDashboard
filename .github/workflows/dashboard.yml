@@ -5,9 +5,7 @@ name: Dashboard
 on:
   push:
     branches: [main, development]
-    paths: ["handyman-admin-dashboard/**", ".github/workflows/dashboard.yml"]
   pull_request:
-    paths: ["handyman-admin-dashboard/**", ".github/workflows/dashboard.yml"]
   workflow_dispatch:
 
 permissions:
