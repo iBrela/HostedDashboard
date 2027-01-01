@@ -4,6 +4,7 @@ import {
   humanize,
 } from "../domain/assignmentPresentation";
 import ProviderMatchCard from "./ProviderMatchCard";
+import SoftTag from "./SoftTag";
 
 const MATCHING_STAGES = [
   {
@@ -28,33 +29,7 @@ const MATCHING_STAGES = [
   },
 ];
 
-const tagPalette = {
-  blue: { background: "#dceff7", border: "#a9d2e2", color: "#245f76" },
-  green: { background: "#d8f2e8", border: "#9fd9c6", color: "#176d57" },
-  yellow: { background: "#fff0bf", border: "#e5ca6d", color: "#76570b" },
-  red: { background: "#ffd9d2", border: "#e8a79b", color: "#8d372b" },
-};
-
-const urgencyTone = (urgency) => urgency === "CRITICAL" ? "red" : urgency === "HIGH" ? "yellow" : "green";
-
-function Tag({ tone = "blue", children }) {
-  const colors = tagPalette[tone];
-  return (
-    <span style={{
-      display: "inline-flex",
-      alignItems: "center",
-      padding: "7px 11px",
-      borderRadius: 12,
-      border: `1px solid ${colors.border}`,
-      backgroundColor: colors.background,
-      color: colors.color,
-      fontSize: ".78rem",
-      fontWeight: 600,
-    }}>
-      {children}
-    </span>
-  );
-}
+const urgencyTone = (urgency) => urgency === "CRITICAL" ? "red" : urgency === "HIGH" ? "amber" : "green";
 
 function AiMatchingLoader() {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -76,12 +51,11 @@ function AiMatchingLoader() {
     <section
       aria-label="AI matching progress"
       aria-live="polite"
-      className="border rounded-3 p-3 mb-3"
-      style={{ backgroundColor: "#f5fcf9", borderColor: "#b8ded2" }}
+      className="panel mb-3"
     >
       <div className="d-flex justify-content-between align-items-start gap-3 mb-3">
         <div>
-          <div className="d-flex align-items-center gap-2 fw-semibold" style={{ color: "#176d57" }}>
+          <div className="d-flex align-items-center gap-2 fw-semibold" style={{ color: "#43279f" }}>
             <Spinner animation="border" size="sm" />
             Smart matching in progress
           </div>
@@ -89,7 +63,7 @@ function AiMatchingLoader() {
             AI is analysing the request and comparing eligible providers.
           </div>
         </div>
-        <span className="small fw-semibold text-nowrap" style={{ color: "#4c7468" }}>
+        <span className="small fw-semibold text-nowrap" style={{ color: "#5f5a78" }}>
           {elapsedSeconds}s
         </span>
       </div>
@@ -98,7 +72,7 @@ function AiMatchingLoader() {
         animated
         now={progress}
         aria-label="Smart matching progress"
-        style={{ height: 7, backgroundColor: "#e2efeb" }}
+        style={{ height: 7 }}
         className="mb-3"
       />
 
@@ -111,8 +85,8 @@ function AiMatchingLoader() {
               key={stage.title}
               className="d-flex align-items-start gap-2 rounded-3 px-2 py-1"
               style={{
-                backgroundColor: active ? "#e1f4ed" : "transparent",
-                color: index <= activeStage ? "#245f50" : "#8a9692",
+                backgroundColor: active ? "#e3dbfa" : "transparent",
+                color: index <= activeStage ? "#33207a" : "#5f5a78",
               }}
             >
               <span
@@ -120,9 +94,9 @@ function AiMatchingLoader() {
                 style={{
                   width: 22,
                   height: 22,
-                  backgroundColor: completed ? "#69bfa5" : active ? "#fff" : "#edf2f0",
-                  border: `1px solid ${active ? "#69bfa5" : "#d4e0dc"}`,
-                  color: completed ? "#fff" : "#28735f",
+                  backgroundColor: completed ? "#5b3bd1" : "#fff",
+                  border: `1px solid ${active ? "#5b3bd1" : "#d5ccf0"}`,
+                  color: completed ? "#fff" : "#43279f",
                   fontSize: ".72rem",
                   fontWeight: 700,
                 }}
@@ -159,7 +133,7 @@ export default function AiAssignmentReview({
     return <AiMatchingLoader />;
   }
   if (error) {
-    return <Alert variant="warning">{error} <Button size="sm" variant="outline-warning" className="ms-2" onClick={onRetry}>Retry</Button></Alert>;
+    return <Alert variant="warning">{error} <Button size="sm" variant="outline-primary" className="ms-2" onClick={onRetry}>Retry</Button></Alert>;
   }
   if (!review) return null;
 
@@ -175,12 +149,12 @@ export default function AiAssignmentReview({
   return (
     <section aria-label="AI assignment review">
       <div className="d-flex flex-wrap gap-2 mb-3">
-        <Tag>Category: {triage.categoryId || "Unclear"}</Tag>
-        <Tag tone={urgencyTone(triage.urgency)}>Urgency: {humanize(triage.urgency)}</Tag>
-        <Tag tone={assignable ? "green" : "yellow"}>Status: {humanize(triage.triageStatus)}</Tag>
+        <SoftTag tone="blue">Category: {triage.categoryId ? humanize(triage.categoryId) : "unclear"}</SoftTag>
+        <SoftTag tone={urgencyTone(triage.urgency)}>Urgency: {humanize(triage.urgency)}</SoftTag>
+        <SoftTag tone={assignable ? "green" : "amber"}>Status: {humanize(triage.triageStatus)}</SoftTag>
       </div>
 
-      <div className="bg-white border rounded-3 px-3 py-2 mb-3">
+      <div className="panel mb-3">
         <div className="fw-semibold">AI interpretation</div>
         <div>{triage.issueSummary || "No summary returned."}</div>
       </div>
@@ -210,7 +184,7 @@ export default function AiAssignmentReview({
       )}
 
       {displayedCandidates.length === 0 ? (
-        <Alert variant="light" className="border">
+        <Alert variant="light">
           {provisional
             ? "No provider meets the hard eligibility rules for the information currently available."
             : "No provider meets the hard eligibility rules for this job."}

@@ -1,8 +1,9 @@
 import React from "react";
-import { Alert, Badge, Col, Modal, Row, Spinner } from "react-bootstrap";
+import { Alert, Col, Modal, Row, Spinner } from "react-bootstrap";
 import useApi from "../useApi";
 import { categoryName } from "../constants/jobCategories";
 import { VERIFICATION } from "../utils/people";
+import SoftTag from "./SoftTag";
 
 const Detail = ({ label, children }) => (
   <Col md={6} className="mb-3">
@@ -24,13 +25,11 @@ export default function ProviderProfileModal({ handymanId, onHide }) {
         {data && (
           <>
             <div className="d-flex flex-wrap gap-2 mb-4">
-              <Badge bg={VERIFICATION[profile.verification].bg} text={VERIFICATION[profile.verification].text}>
-                {VERIFICATION[profile.verification].label}
-              </Badge>
-              <Badge bg={profile.available ? "success" : "secondary"}>
+              <SoftTag tone={VERIFICATION[profile.verification].tone}>{VERIFICATION[profile.verification].label}</SoftTag>
+              <SoftTag tone={profile.available ? "green" : "grey"}>
                 {profile.available ? "Available" : "Not available"}
-              </Badge>
-              {data.status !== "active" && <Badge bg="danger">Suspended</Badge>}
+              </SoftTag>
+              {data.status !== "active" && <SoftTag tone="red">Suspended</SoftTag>}
             </div>
             <Row>
               <Detail label="Skills">{profile.skills.map(categoryName).join(", ")}</Detail>

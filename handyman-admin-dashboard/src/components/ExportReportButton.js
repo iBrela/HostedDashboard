@@ -20,7 +20,7 @@ function ExportReportButton({ load, columns, fileName = "Report" }) {
       head: [head],
       body,
       styles: { fontSize: 8, cellPadding: 2.5, overflow: "linebreak", valign: "middle" },
-      headStyles: { fillColor: [30, 108, 179], textColor: 255, fontSize: 9 },
+      headStyles: { fillColor: [91, 59, 209], textColor: 255, fontSize: 9 },
       margin: { left: 8, right: 8 },
     });
     doc.save(`${fileName}.pdf`);
@@ -43,9 +43,9 @@ function ExportReportButton({ load, columns, fileName = "Report" }) {
     }
   };
 
-  const label = { idle: "Export Report", working: "Preparing…", failed: "Export failed. Try again" }[status];
+  const label = { idle: "Export", working: "Preparing…", failed: "Export failed. Try again" }[status];
   return (
-    <Dropdown className="d-flex align-items-center h-100 mb-0 mt-0">
+    <Dropdown>
       <Dropdown.Toggle as={Button} variant={status === "failed" ? "outline-danger" : "outline-primary"}
         disabled={status === "working"}>
         {label}

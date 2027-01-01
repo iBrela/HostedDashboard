@@ -7,30 +7,13 @@ import {
   factorEvidence,
   progressVariant,
 } from "../domain/assignmentPresentation";
+import SoftTag from "./SoftTag";
 
-function MatchPill({ value, alternative = false }) {
-  const tone = value >= 0.8 ? "#157963" : value >= 0.6 ? "#8a6816" : "#9c4035";
-  return (
-    <span className="bg-white rounded-pill fw-semibold" style={{
-      border: "1px solid #d7e2de",
-      boxShadow: "0 2px 8px rgba(35,65,57,.1)",
-      color: tone,
-      padding: "7px 12px",
-      whiteSpace: "nowrap",
-    }}>
-      {Math.round(value * 100)}% {alternative ? "relative fit" : "match"}
-    </span>
-  );
-}
-
-const rankCardStyle = (rank, selected) => {
-  const palette = ["#ccecdf", "#daf2e8", "#e5f6ef", "#eef9f5", "#f5fcf9"];
-  return {
-    backgroundColor: palette[Math.min(4, Math.max(0, rank - 1))],
-    borderColor: selected ? "#168873" : "#b8ded2",
-    boxShadow: selected ? "0 0 0 2px rgba(22,136,115,.18)" : "0 2px 7px rgba(35,65,57,.05)",
-  };
-};
+const MatchPill = ({ value, alternative }) => (
+  <SoftTag tone={value >= 0.8 ? "green" : value >= 0.6 ? "amber" : "red"}>
+    {Math.round(value * 100)}% {alternative ? "relative fit" : "match"}
+  </SoftTag>
+);
 
 export default function ProviderMatchCard({
   candidate,
@@ -52,11 +35,8 @@ export default function ProviderMatchCard({
       role={selectable ? "button" : undefined}
       tabIndex={selectable ? 0 : undefined}
       aria-pressed={selectable ? selected : undefined}
-      className="border rounded-3 p-3 mb-2"
-      style={{
-        ...rankCardStyle(candidate.rank, selected),
-        cursor: selectable ? "pointer" : "default",
-      }}
+      className={`choice ${selected ? "selected" : ""}`}
+      style={{ cursor: selectable ? "pointer" : "default" }}
       onClick={selectProvider}
       onKeyDown={(event) => {
         if (selectable && ["Enter", " "].includes(event.key)) {
@@ -72,13 +52,7 @@ export default function ProviderMatchCard({
           {onViewProvider && (
             <Button
               size="sm"
-              style={{
-                minWidth: 76,
-                borderRadius: 999,
-                borderColor: "#9ecbdc",
-                backgroundColor: "#eef7fb",
-                color: "#1f6178",
-              }}
+              variant="outline-secondary"
               onClick={(event) => {
                 event.stopPropagation();
                 if (provider) onViewProvider(provider);
@@ -91,13 +65,7 @@ export default function ProviderMatchCard({
           {showSelect && (
             <Button
               size="sm"
-              style={{
-                minWidth: 82,
-                borderRadius: 999,
-                borderColor: "#168873",
-                backgroundColor: selected ? "#168873" : "#fff",
-                color: selected ? "#fff" : "#168873",
-              }}
+              variant={selected ? "primary" : "outline-primary"}
               onClick={(event) => {
                 event.stopPropagation();
                 selectProvider();

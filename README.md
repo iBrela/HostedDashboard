@@ -5,7 +5,7 @@ Administrator Dashboard with local AI triage and provider recommendations.
 ## Local setup
 
 Start the backend first, as described in the HandymanBackend README, and create your
-login with its `create_owner` script. Put `AI_URL=http://127.0.0.1:8080` in the
+login with its `set_super_admin` script. Put `AI_URL=http://127.0.0.1:8080` in the
 backend's `.env` to use the AI service below. Without it, handymen are ranked by
 distance, rating and free time.
 
@@ -37,6 +37,12 @@ The Dashboard only talks to the backend, which asks the AI service for suggestio
 
 Manual setup and troubleshooting are in
 [`ai-service/docs/LOCAL_SETUP.md`](ai-service/docs/LOCAL_SETUP.md).
+
+## Development server
+
+Every push to `main` that changes the dashboard is tested and put on the development server. The setup is in
+`deploy/README.md` in the HandymanBackend repository. On the server the dashboard and the API share one address, so no
+setting is needed. For another address, set `REACT_APP_API_URL` when building.
 
 ## Components
 

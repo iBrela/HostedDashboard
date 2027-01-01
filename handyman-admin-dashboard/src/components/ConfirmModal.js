@@ -10,6 +10,7 @@ function ConfirmModal({
   loading = false,
   confirmText = "Confirm",
   cancelText = "Cancel",
+  variant = "primary",
 }) {
   return (
     <Modal show={show} onHide={onHide} centered>
@@ -20,10 +21,10 @@ function ConfirmModal({
       <Modal.Body>{body}</Modal.Body>
 
       <Modal.Footer>
-        <Button variant="secondary" onClick={onHide} disabled={loading}>
+        <Button variant="outline-secondary" onClick={onHide} disabled={loading}>
           {cancelText}
         </Button>
-        <Button variant="primary" onClick={onConfirm} disabled={loading}>
+        <Button variant={variant} onClick={onConfirm} disabled={loading}>
           {loading ? (
             <>
               <Spinner

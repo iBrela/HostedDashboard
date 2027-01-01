@@ -1,12 +1,12 @@
 import React from "react";
+import PageHeader, { VERIFICATION_TABS } from "../components/PageHeader";
 import PeopleTable from "../components/PeopleTable";
-import StickyHeader from "../components/StickyHeader";
 
 export default function UserVerification() {
   return (
-    <div className="p-4">
-      <StickyHeader pageTitle="User Verification" />
+    <>
+      <PageHeader title="Verification" tabs={VERIFICATION_TABS} text="Check the national ID and photo of customers, then approve or decline them." />
       <PeopleTable role="customer" reportName="User_Verification_Report" />
-    </div>
+    </>
   );
 }

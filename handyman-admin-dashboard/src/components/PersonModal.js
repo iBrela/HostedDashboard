@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Alert, Badge, Button, Col, Form, Modal, Row, Spinner } from "react-bootstrap";
+import { Alert, Button, Col, Form, Modal, Row, Spinner } from "react-bootstrap";
 import { patch, post } from "../api";
 import useApi from "../useApi";
 import { categoryName } from "../constants/jobCategories";
@@ -7,6 +7,7 @@ import { useUser } from "../context/UserContext";
 import { isAdmin } from "../utils/roles";
 import { formatDateTime } from "../utils/jobPresentation";
 import { formatAddress, profileOf, VERIFICATION } from "../utils/people";
+import SoftTag from "./SoftTag";
 
 const Detail = ({ label, children }) => (
   <Col md={6} className="mb-3">
@@ -153,9 +154,7 @@ export default function PersonModal({ id, role, onHide }) {
 
             <h6 className="border-bottom pb-1 mt-2">
               Verification{" "}
-              <Badge bg={VERIFICATION[profile.verification].bg} text={VERIFICATION[profile.verification].text}>
-                {VERIFICATION[profile.verification].label}
-              </Badge>
+              <SoftTag tone={VERIFICATION[profile.verification].tone}>{VERIFICATION[profile.verification].label}</SoftTag>
             </h6>
             {profile.verificationNote && <p className="mb-2">Last note: {profile.verificationNote}</p>}
             <Form.Group controlId="verification-note" className="mb-2">
@@ -165,7 +164,7 @@ export default function PersonModal({ id, role, onHide }) {
             </Form.Group>
             <div className="d-flex gap-2">
               {profile.verification !== "approved" && (
-                <Button variant="success" disabled={busy} onClick={() => decide("approved")}>Approve</Button>
+                <Button disabled={busy} onClick={() => decide("approved")}>Approve</Button>
               )}
               {profile.verification !== "declined" && (
                 <Button variant="outline-danger" disabled={busy || !note.trim()} onClick={() => decide("declined")}>
@@ -202,7 +201,7 @@ export default function PersonModal({ id, role, onHide }) {
             <Button type="submit" form="person-form" disabled={busy}>Save changes</Button>
           </>
         )}
-        <Button variant="secondary" onClick={onHide}>Close</Button>
+        <Button variant="outline-secondary" onClick={onHide}>Close</Button>
       </Modal.Footer>
     </Modal>
   );

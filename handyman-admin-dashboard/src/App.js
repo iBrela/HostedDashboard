@@ -30,9 +30,9 @@ function StaffOnly() {
   }
   if (!currentUser) return <Navigate to="/" replace />;
   return (
-    <div className="d-flex">
+    <div className="app-frame">
       <Sidebar />
-      <div className="flex-grow-1" style={{ minWidth: 0 }}><Outlet /></div>
+      <main className="app-main"><Outlet /></main>
     </div>
   );
 }

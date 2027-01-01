@@ -1,7 +1,7 @@
 export const VERIFICATION = {
-  pending: { label: "Pending", bg: "warning", text: "dark" },
-  approved: { label: "Approved", bg: "success" },
-  declined: { label: "Declined", bg: "danger" },
+  pending: { label: "Pending", tone: "amber" },
+  approved: { label: "Approved", tone: "green" },
+  declined: { label: "Declined", tone: "red" },
 };
 
 export const profileOf = (person, role) => person?.profiles.find((profile) => profile.role === role);

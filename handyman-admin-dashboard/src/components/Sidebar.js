@@ -1,68 +1,50 @@
-import React from "react";
-import { NavLink } from "react-router-dom";
-import HandymanLogo from "../assets/handyman_fakeLogo.png";
-import {
-  FaHome,
-  FaUserCheck,
-  FaIdCard,
-  FaUsers,
-  FaToolbox,
-  FaChartBar,
-  FaCogs,
-  FaQuestionCircle,
-} from "react-icons/fa";
-import "../styles/Sidebar.css";
-import AdminProfileHeader from "../components/AdminProfileHeader";
+import React, { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { useUser } from "../context/UserContext";
+import { isAdmin, ROLES } from "../utils/roles";
+import Logo from "./Logo";
 
-const Sidebar = () => {
+// Each item opens its first page. The others are tabs on it (see PageHeader).
+const ITEMS = [
+  ["Home", "house-door", ["/dashboard"]],
+  ["Jobs", "briefcase", ["/job-management"]],
+  ["Verification", "shield-check", ["/handyman-verification", "/user-verification"]],
+  ["People", "people", ["/handyman-list", "/user-management"]],
+  ["Support", "chat-left-text", ["/support-feedback"]],
+  ["Reports", "bar-chart", ["/service-analytics", "/user-engagement"]],
+  ["Staff", "person-gear", ["/admin-settings"]],
+];
+
+export default function Sidebar() {
+  const { currentUser, logout } = useUser();
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false); // only matters on small screens
+  useEffect(() => setOpen(false), [pathname]);
+
   return (
-    <div className="sidebar bg-white p-3 vh-100 shadow-sm">
-      <div className="text-center mb-4">
-        <img src={HandymanLogo} alt="Handyman Logo" width="100" />
+    <aside className={`sidebar ${open ? "open" : ""}`}>
+      <div className="sidebar-top">
+        <div className="brand"><Logo /> Handyman</div>
+        <button type="button" className="menu-button" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <i className={`bi bi-${open ? "x-lg" : "list"}`} aria-hidden="true" />
+        </button>
       </div>
-
-      <nav className="nav flex-column">
-        <NavLink to="/dashboard" className="nav-link">
-          <FaHome className="me-2" /> Home
-        </NavLink>
-        <NavLink to="/handyman-list" className="nav-link">
-          <FaIdCard className="me-2" /> Handyman List
-        </NavLink>
-        <NavLink to="/handyman-verification" className="nav-link">
-          <FaUserCheck className="me-2" /> Handyman Verification
-        </NavLink>
-        <NavLink to="/user-verification" className="nav-link">
-          <FaUsers className="me-2" /> Users Verification
-        </NavLink>
-        <NavLink to="/user-management" className="nav-link">
-          <FaUsers className="me-2" /> User Management
-        </NavLink>
-        <NavLink to="/job-management" className="nav-link">
-          <FaToolbox className="me-2" /> Job Management
-        </NavLink>
-        <hr />
-
-        <NavLink to="/service-analytics" className="nav-link">
-          <FaChartBar className="me-2" /> Service Analytics
-        </NavLink>
-        <NavLink to="/user-engagement" className="nav-link">
-          <FaChartBar className="me-2" /> User Engagement
-        </NavLink>
-
-        <hr />
-
-        <NavLink to="/admin-settings" className="nav-link">
-          <FaCogs className="me-2" /> Admin Settings
-        </NavLink>
-        <NavLink to="/support-feedback" className="nav-link">
-          <FaQuestionCircle className="me-2" /> Support & Feedback
-        </NavLink>
+      <nav aria-label="Main">
+        {ITEMS.filter(([name]) => name !== "Staff" || isAdmin(currentUser)).map(([name, icon, paths]) => {
+          const active = paths.includes(pathname);
+          return (
+            <Link key={name} to={paths[0]} className={`nav-item-link ${active ? "active" : ""}`}
+              aria-current={active ? "page" : undefined}>
+              <i className={`bi bi-${icon}`} aria-hidden="true" /> {name}
+            </Link>
+          );
+        })}
       </nav>
-      <div className="sidebar-footer">
-        <AdminProfileHeader />
+      <div className="sidebar-me">
+        <strong>{currentUser.firstName} {currentUser.lastName}</strong>
+        <small>{ROLES[currentUser.staffRole]?.label}</small>
+        <button type="button" onClick={logout}><i className="bi bi-box-arrow-right" aria-hidden="true" /> Log out</button>
       </div>
-    </div>
+    </aside>
   );
-};
-
-export default Sidebar;
+}

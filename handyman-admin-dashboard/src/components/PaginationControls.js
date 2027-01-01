@@ -60,7 +60,7 @@ const PaginationControls = ({
               }`}
               onClick={() => setCurrentPage(page)}
             >
-              {String(page).padStart(2, "0")}
+              {page}
             </Button>
           );
         })}

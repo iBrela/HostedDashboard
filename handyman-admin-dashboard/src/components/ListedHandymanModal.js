@@ -93,14 +93,14 @@ export default function ListedHandymanModal({ entry, onHide, onSaved }) {
         {confirming ? (
           <>
             <span className="me-auto">Remove {entry.name} from the list?</span>
-            <Button variant="secondary" disabled={busy} onClick={() => setConfirming(false)}>Keep</Button>
+            <Button variant="outline-secondary" disabled={busy} onClick={() => setConfirming(false)}>Keep</Button>
             <Button variant="danger" disabled={busy}
               onClick={() => run(() => remove(path), `${entry.name} was removed.`)}>Remove</Button>
           </>
         ) : (
           <>
             {entry && (
-              <Button variant={blocked ? "outline-success" : "outline-danger"} disabled={busy}
+              <Button variant={blocked ? "outline-primary" : "outline-danger"} disabled={busy}
                 onClick={() => run(() => patch(path, { blocked: !blocked }),
                   blocked ? `${entry.name} can use the app again.` : `${entry.name} can't use the app any more.`)}>
                 {blocked ? "Unblock" : "Block"}
@@ -109,8 +109,8 @@ export default function ListedHandymanModal({ entry, onHide, onSaved }) {
             {entry && !joined && (
               <Button variant="outline-danger" disabled={busy} onClick={() => setConfirming(true)}>Remove</Button>
             )}
-            <Button variant="secondary" className="ms-auto" onClick={onHide}>Cancel</Button>
-            <Button type="submit" form="listed-form" variant="success" disabled={busy}>
+            <Button variant="outline-secondary" className="ms-auto" onClick={onHide}>Cancel</Button>
+            <Button type="submit" form="listed-form" disabled={busy}>
               {entry ? "Save changes" : "Add handyman"}
             </Button>
           </>

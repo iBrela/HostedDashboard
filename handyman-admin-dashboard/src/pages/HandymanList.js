@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { Alert, Badge, Button, Form, Spinner, Table } from "react-bootstrap";
+import { Alert, Button, Form, Spinner, Table } from "react-bootstrap";
 import ListedHandymanModal from "../components/ListedHandymanModal";
+import PageHeader, { PEOPLE_TABS } from "../components/PageHeader";
 import PaginationControls from "../components/PaginationControls";
 import PersonModal from "../components/PersonModal";
-import StickyHeader from "../components/StickyHeader";
+import SoftTag from "../components/SoftTag";
 import UploadHandymenModal from "../components/UploadHandymenModal";
 import JOB_CATEGORIES, { categoryName } from "../constants/jobCategories";
 import { useUser } from "../context/UserContext";
@@ -45,30 +46,28 @@ export default function HandymanList() {
   const filtered = q || status || category;
 
   return (
-    <div className="p-4">
-      <StickyHeader pageTitle="Handyman List" />
-      <p className="text-muted mt-3 mb-0">
-        Only people on this list can join the app as a handyman, with their phone and national ID number. After they
-        join, approve them before they can take jobs.
-      </p>
-      {message && <Alert variant="success" className="mt-3" dismissible onClose={() => setMessage("")}>{message}</Alert>}
-      <div className="d-flex flex-wrap gap-3 my-4">
-        <Form.Control aria-label="Search handymen" placeholder="Search by name, phone or full national ID" value={search}
-          onChange={filter(setSearch)} style={{ width: 330 }} />
-        <Form.Select aria-label="Status" value={status} onChange={filter(setStatus)} style={{ width: 150 }}>
+    <>
+      <PageHeader title="People" tabs={PEOPLE_TABS}
+        text="Only people on this list can join the app as a handyman, with their phone and national ID number. After they join, approve them before they can take jobs.">
+        {admin && (
+          <>
+            <Button variant="outline-primary" onClick={() => setEditing("new")}>Add handyman</Button>
+            <Button onClick={() => setUploading(true)}>Upload CSV</Button>
+          </>
+        )}
+      </PageHeader>
+      {message && <Alert variant="success" dismissible onClose={() => setMessage("")}>{message}</Alert>}
+      <div className="filters">
+        <Form.Control type="search" aria-label="Search handymen" placeholder="Search by name, phone or full national ID" value={search}
+          onChange={filter(setSearch)} />
+        <Form.Select aria-label="Status" value={status} onChange={filter(setStatus)}>
           <option value="">Any status</option>
           {Object.entries(LIST_STATUS).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
         </Form.Select>
-        <Form.Select aria-label="Type of work" value={category} onChange={filter(setCategory)} style={{ width: 230 }}>
+        <Form.Select aria-label="Type of work" value={category} onChange={filter(setCategory)}>
           <option value="">Any type of work</option>
           {Object.entries(JOB_CATEGORIES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </Form.Select>
-        {admin && (
-          <div className="ms-auto d-flex gap-2">
-            <Button variant="outline-primary" onClick={() => setEditing("new")}>Add handyman</Button>
-            <Button onClick={() => setUploading(true)}>Upload CSV</Button>
-          </div>
-        )}
       </div>
 
       {error && <Alert variant="danger">{error.message}</Alert>}
@@ -76,16 +75,16 @@ export default function HandymanList() {
         <thead>
           <tr>
             <th>Name and phone</th><th>National ID</th><th>Type of work</th>
-            <th>Status</th><th>Action</th>
+            <th>Status</th><th aria-label="Action" />
           </tr>
         </thead>
         <tbody>
           {data?.items.map((row) => {
-            const { label, bg, text } = LIST_STATUS[row.status];
+            const { label, tone } = LIST_STATUS[row.status];
             const approval = VERIFICATION[row.verification];
             return (
               <tr key={row.id}>
-                <td>{row.name}<div className="small text-muted">{row.phone}</div></td>
+                <td><span className="fw-semibold">{row.name}</span><div className="small text-muted">{row.phone}</div></td>
                 <td className="text-nowrap">•••• {row.nidEnding}</td>
                 <td>
                   {row.skills.map(categoryName).join(", ")}
@@ -95,12 +94,12 @@ export default function HandymanList() {
                 </td>
                 <td>
                   <div className="d-flex flex-column align-items-start gap-1">
-                    <Badge bg={bg} text={text} className="border">{label}</Badge>
-                    {approval && <Badge bg={approval.bg} text={approval.text}>{approval.label}</Badge>}
+                    <SoftTag tone={tone}>{label}</SoftTag>
+                    {approval && <SoftTag tone={approval.tone}>{approval.label}</SoftTag>}
                   </div>
                 </td>
                 <td>
-                  <div className="d-flex gap-2">
+                  <div className="d-flex gap-2 justify-content-end">
                     {row.userId && (
                       <Button size="sm" variant={row.verification === "pending" ? "primary" : "outline-primary"}
                         onClick={() => setOpenId(row.userId)}>
@@ -130,6 +129,6 @@ export default function HandymanList() {
         <ListedHandymanModal entry={editing === "new" ? null : editing} onHide={() => setEditing(null)} onSaved={saved} />
       )}
       {openId && <PersonModal key={openId} id={openId} role="handyman" onHide={() => setOpenId(null)} />}
-    </div>
+    </>
   );
 }

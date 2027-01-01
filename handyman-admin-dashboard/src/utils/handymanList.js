@@ -1,7 +1,7 @@
 export const LIST_STATUS = {
-  not_joined: { label: "Not joined", bg: "light", text: "dark" },
-  joined: { label: "Joined", bg: "success" },
-  blocked: { label: "Blocked", bg: "danger" },
+  not_joined: { label: "Not joined", tone: "grey" },
+  joined: { label: "Joined", tone: "green" },
+  blocked: { label: "Blocked", tone: "red" },
 };
 
 // The backend finds columns by these titles (app/handyman_list.py).
@@ -10,10 +10,10 @@ export const TEMPLATE_COLUMNS = [
 ];
 
 export const RESULTS = {
-  new: { label: "New", bg: "success" },
-  update: { label: "Will change", bg: "info" },
-  unchanged: { label: "No change", bg: "light", text: "dark" },
-  error: { label: "Problem", bg: "danger" },
+  new: { label: "New", tone: "green" },
+  update: { label: "Will change", tone: "blue" },
+  unchanged: { label: "No change", tone: "grey" },
+  error: { label: "Problem", tone: "red" },
 };
 
 export const countResults = (rows) => rows.reduce(

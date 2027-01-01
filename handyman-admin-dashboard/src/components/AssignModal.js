@@ -73,7 +73,7 @@ export default function AssignModal({ job, onHide, onAssigned, onReviewJob }) {
   return (
     <>
       <Modal show={!profileId} onHide={onHide} size="lg" centered scrollable>
-        <Modal.Header closeButton><Modal.Title>Review & Assign Job</Modal.Title></Modal.Header>
+        <Modal.Header closeButton><Modal.Title>Choose a handyman</Modal.Title></Modal.Header>
         <Modal.Body>
           <div className="mb-3">
             <strong>{categoryName(job.category)}</strong> — {job.description}
@@ -110,12 +110,12 @@ export default function AssignModal({ job, onHide, onAssigned, onReviewJob }) {
               <div className="small text-muted mb-2">
                 The AI service isn't available, so these are ranked by distance, rating and free time.
               </div>
-              {items.length === 0 && <Alert variant="light" className="border">No handyman fits this job right now.</Alert>}
+              {items.length === 0 && <Alert variant="light">No handyman fits this job right now.</Alert>}
               {items.map((item) => {
                 const selected = picked?.handymanId === item.handymanId && !picked.byHand;
                 return (
                   <div key={item.handymanId}
-                    className={`border rounded-3 p-3 mb-2 d-flex align-items-center gap-2 ${selected ? "border-success" : ""}`}>
+                    className={`choice d-flex align-items-center gap-2 ${selected ? "selected" : ""}`}>
                     <div className="me-auto">
                       <div className="fw-semibold">{item.name}</div>
                       <div className="small text-muted">
@@ -124,8 +124,8 @@ export default function AssignModal({ job, onHide, onAssigned, onReviewJob }) {
                         {" · "}{item.activeJobs} current jobs
                       </div>
                     </div>
-                    <Button size="sm" variant="outline-info" onClick={() => setProfileId(item.handymanId)}>Profile</Button>
-                    <Button size="sm" variant={selected ? "success" : "outline-success"}
+                    <Button size="sm" variant="outline-secondary" onClick={() => setProfileId(item.handymanId)}>Profile</Button>
+                    <Button size="sm" variant={selected ? "primary" : "outline-primary"}
                       onClick={() => pick(item.handymanId, false)}>
                       {selected ? "Selected" : "Select"}
                     </Button>
@@ -135,7 +135,7 @@ export default function AssignModal({ job, onHide, onAssigned, onReviewJob }) {
             </section>
           )}
 
-          <section className="border rounded-3 p-3" style={{ backgroundColor: "#f5fcf9" }}>
+          <section className="panel">
             <Form.Group controlId="manual-handyman">
               <Form.Label className="fw-semibold">Choose someone yourself</Form.Label>
               <div className="small text-muted mb-2">Everyone verified and active who has room for another job.</div>
@@ -154,9 +154,9 @@ export default function AssignModal({ job, onHide, onAssigned, onReviewJob }) {
             </Form.Group>
             {picked?.byHand && choice && (
               <div className="d-flex flex-wrap align-items-center gap-2 mt-3">
-                {choice.warnings.length === 0 && <SoftTag tone="mint">Good match</SoftTag>}
+                {choice.warnings.length === 0 && <SoftTag tone="green">Good match</SoftTag>}
                 {choice.warnings.map((warning) => <SoftTag tone="amber" key={warning}>{WARNINGS[warning]}</SoftTag>)}
-                <Button size="sm" variant="outline-info" className="ms-auto" onClick={() => setProfileId(choice.handymanId)}>
+                <Button size="sm" variant="outline-secondary" className="ms-auto" onClick={() => setProfileId(choice.handymanId)}>
                   View profile
                 </Button>
               </div>
@@ -171,8 +171,8 @@ export default function AssignModal({ job, onHide, onAssigned, onReviewJob }) {
           {error && <Alert variant="danger" className="mt-3 mb-0">{error}</Alert>}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide}>Cancel</Button>
-          <Button variant="success" onClick={assign} disabled={saving || !picked || (reasonNeeded && !reason.trim())}>
+          <Button variant="outline-secondary" onClick={onHide}>Cancel</Button>
+          <Button onClick={assign} disabled={saving || !picked || (reasonNeeded && !reason.trim())}>
             {saving ? "Assigning…" : "Assign"}
           </Button>
         </Modal.Footer>

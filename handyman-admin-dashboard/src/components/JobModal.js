@@ -4,7 +4,7 @@ import { put } from "../api";
 import useApi from "../useApi";
 import JOB_CATEGORIES, { categoryName } from "../constants/jobCategories";
 import { formatBudget, formatDate, formatDateTime, formatTime } from "../utils/jobPresentation";
-import { canEdit, jobStatusLabel, jobStatusTone } from "../utils/jobStatus";
+import { canAssign, canCancel, canEdit, canWithdrawOffer, jobStatusLabel, jobStatusTone } from "../utils/jobStatus";
 import AssignedProviderSummary from "./AssignedProviderSummary";
 import ProviderProfileModal from "./ProviderProfileModal";
 import SoftTag from "./SoftTag";
@@ -122,7 +122,7 @@ function EditForm({ job, onSaved, onCancel }) {
   );
 }
 
-export default function JobModal({ job: initial, startEditing = false, onHide, onSaved }) {
+export default function JobModal({ job: initial, startEditing = false, onHide, onSaved, onAction }) {
   const live = useApi(`/jobs/${initial.id}`, {}, ["job.updated"]);
   const assignment = useApi(`/admin/jobs/${initial.id}/assignment`, {}, ["job.updated"]);
   const events = useApi(`/admin/jobs/${initial.id}/events`, {}, ["job.updated"]);
@@ -194,11 +194,19 @@ export default function JobModal({ job: initial, startEditing = false, onHide, o
         </Modal.Body>
         {!editing && (
           <Modal.Footer>
+            {onAction && canCancel(job) && (
+              <Button variant="outline-danger" className="me-auto" onClick={() => onAction("cancel", job)}>Cancel job</Button>
+            )}
             <Button variant="outline-secondary" onClick={onHide}>Close</Button>
-            <Button variant="warning" disabled={!canEdit(job) || job.version !== initial.version}
-              title={canEdit(job) ? "" : "Only open jobs can be edited"} onClick={() => setEditing(true)}>
-              Edit
-            </Button>
+            {canEdit(job) && (
+              <Button variant="outline-primary" disabled={job.version !== initial.version} onClick={() => setEditing(true)}>
+                Edit
+              </Button>
+            )}
+            {onAction && canWithdrawOffer(job) && (
+              <Button variant="outline-primary" onClick={() => onAction("withdraw", job)}>Cancel assignment</Button>
+            )}
+            {onAction && canAssign(job) && <Button onClick={() => onAction("assign", job)}>Assign</Button>}
           </Modal.Footer>
         )}
       </Modal>

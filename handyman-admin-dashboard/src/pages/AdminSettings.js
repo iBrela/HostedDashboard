@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { Alert, Badge, Button, Form, Modal, Spinner, Table } from "react-bootstrap";
+import { Alert, Button, Form, Modal, Spinner, Table } from "react-bootstrap";
 import { patch, post, sendPasswordCode } from "../api";
 import useApi from "../useApi";
-import StickyHeader from "../components/StickyHeader";
+import PageHeader from "../components/PageHeader";
+import SoftTag from "../components/SoftTag";
 import { useUser } from "../context/UserContext";
 import { formatDate } from "../utils/jobPresentation";
 import { canManage, isAdmin, ROLES, rolesToGive } from "../utils/roles";
@@ -10,10 +11,10 @@ import { canManage, isAdmin, ROLES, rolesToGive } from "../utils/roles";
 const NEW = { firstName: "", lastName: "", email: "", staffRole: "staff", status: "active" };
 
 const accessOf = ({ status, invite }) => {
-  if (status !== "active") return { label: "No access", bg: "secondary" };
-  if (invite === "pending") return { label: "Invited", bg: "warning", text: "dark" };
-  if (invite === "expired") return { label: "Invitation expired", bg: "light", text: "dark" };
-  return { label: "Active", bg: "success" };
+  if (status !== "active") return { label: "No access", tone: "grey" };
+  if (invite === "pending") return { label: "Invited", tone: "amber" };
+  if (invite === "expired") return { label: "Invitation expired", tone: "grey" };
+  return { label: "Active", tone: "green" };
 };
 
 function StaffModal({ member, onHide, onSaved }) {
@@ -75,7 +76,7 @@ function StaffModal({ member, onHide, onSaved }) {
                 .map((role) => <option key={role} value={role}>{ROLES[role].label}</option>)}
             </Form.Select>
             {form.staffRole === "owner" && !isMe && (
-              <Form.Text>Once they join, nobody can change or remove an owner, not even another owner.</Form.Text>
+              <Form.Text>Once they join, only the super admin can change or remove an owner.</Form.Text>
             )}
           </Form.Group>
           {member && (
@@ -104,8 +105,8 @@ function StaffModal({ member, onHide, onSaved }) {
           )}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={onHide}>Cancel</Button>
-          <Button type="submit" variant="success" disabled={saving}>{member ? "Save changes" : "Send invitation"}</Button>
+          <Button variant="outline-secondary" onClick={onHide}>Cancel</Button>
+          <Button type="submit" disabled={saving}>{member ? "Save changes" : "Send invitation"}</Button>
         </Modal.Footer>
       </Form>
     </Modal>
@@ -127,41 +128,41 @@ function StaffList() {
 
   return (
     <>
-      {message && <Alert variant="success" className="mt-3" dismissible onClose={() => setMessage("")}>{message}</Alert>}
-      <div className="d-flex flex-wrap gap-3 my-4">
-        <Form.Control aria-label="Search staff" placeholder="Search by name or email" value={search}
-          onChange={(event) => setSearch(event.target.value)} style={{ width: 280 }} />
-        <Form.Select aria-label="Role" value={role} onChange={(event) => setRole(event.target.value)} style={{ width: 150 }}>
+      <PageHeader title="Staff" text="Who can use this dashboard. New people get an email with a link to set their password.">
+        <Button onClick={() => setEditing("new")}>Invite staff member</Button>
+      </PageHeader>
+      {message && <Alert variant="success" dismissible onClose={() => setMessage("")}>{message}</Alert>}
+      <div className="filters">
+        <Form.Control type="search" aria-label="Search staff" placeholder="Search by name or email" value={search}
+          onChange={(event) => setSearch(event.target.value)} />
+        <Form.Select aria-label="Role" value={role} onChange={(event) => setRole(event.target.value)}>
           <option value="">Any role</option>
           {Object.entries(ROLES).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
         </Form.Select>
-        <Form.Select aria-label="Access" value={status} onChange={(event) => setStatus(event.target.value)}
-          style={{ width: 150 }}>
+        <Form.Select aria-label="Access" value={status} onChange={(event) => setStatus(event.target.value)}>
           <option value="">Any access</option><option value="active">Active</option>
           <option value="suspended">No access</option>
         </Form.Select>
-        <Button variant="success" className="ms-auto" onClick={() => setEditing("new")}>+ Invite staff member</Button>
       </div>
       {error && <Alert variant="danger">{error.message}</Alert>}
       {!data && !error && <Spinner animation="border" />}
       {data && (
         <Table hover responsive className="align-middle">
-          <thead><tr>{["Name", "Email", "Role", "Access", "Added", ""].map((t) => <th key={t}>{t}</th>)}</tr></thead>
+          <thead><tr>{["Name and email", "Role", "Access", "Added", ""].map((t) => <th key={t}>{t}</th>)}</tr></thead>
           <tbody>
             {rows.map((member) => (
               <tr key={member.id}>
-                <td>{member.firstName} {member.lastName}</td>
-                <td>{member.email}</td>
                 <td>
-                  <Badge bg={ROLES[member.staffRole].bg}>{ROLES[member.staffRole].label}</Badge>
+                  <span className="fw-semibold">{member.firstName} {member.lastName}</span>
+                  {member.id === currentUser.id && " (you)"}
+                  <div className="small text-muted">{member.email}</div>
                 </td>
-                <td>
-                  <Badge bg={accessOf(member).bg} text={accessOf(member).text}>{accessOf(member).label}</Badge>
-                </td>
+                <td><SoftTag tone={ROLES[member.staffRole].tone}>{ROLES[member.staffRole].label}</SoftTag></td>
+                <td><SoftTag tone={accessOf(member).tone}>{accessOf(member).label}</SoftTag></td>
                 <td>{formatDate(member.createdAt)}</td>
-                <td>
+                <td className="text-end">
                   {canManage(currentUser, member) && (
-                    <Button size="sm" onClick={() => setEditing(member)}>Edit</Button>
+                    <Button size="sm" variant="outline-primary" onClick={() => setEditing(member)}>Edit</Button>
                   )}
                 </td>
               </tr>
@@ -179,12 +180,6 @@ function StaffList() {
 
 export default function AdminSettings() {
   const { currentUser } = useUser();
-  return (
-    <div className="container mt-4">
-      <StickyHeader pageTitle="Admin Settings" />
-      {isAdmin(currentUser)
-        ? <StaffList />
-        : <p className="text-danger mt-3">Access denied. Only admins can view this page.</p>}
-    </div>
-  );
+  if (isAdmin(currentUser)) return <StaffList />;
+  return <><PageHeader title="Staff" /><p>Only admins can see this page.</p></>;
 }

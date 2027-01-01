@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Alert, Badge, Button, Form, InputGroup, Spinner, Table } from "react-bootstrap";
+import { Alert, Button, Form, Spinner, Table } from "react-bootstrap";
+import { useSearchParams } from "react-router-dom";
 import { getAll } from "../api";
 import useApi from "../useApi";
 import useDebounced from "../useDebounced";
@@ -9,15 +10,19 @@ import { formatAddress, profileOf, VERIFICATION } from "../utils/people";
 import ExportReportButton from "./ExportReportButton";
 import PaginationControls from "./PaginationControls";
 import PersonModal from "./PersonModal";
+import SoftTag from "./SoftTag";
 
-const YesNo = ({ yes, children }) => (
-  <Badge bg={yes ? "success" : "light"} text={yes ? undefined : "dark"} className="border">{children}</Badge>
+const Provided = ({ yes, children }) => (
+  <div className={`text-nowrap ${yes ? "" : "text-muted"}`}>
+    <i className={`bi bi-${yes ? "check-lg" : "dash-lg"}`} aria-hidden="true" /> {yes ? children : `No ${children}`}
+  </div>
 );
 
 /** People with one role, with search, filters, export and a details window. */
-export default function PeopleTable({ role, reportName, toolbar }) {
+export default function PeopleTable({ role, reportName }) {
   const [search, setSearch] = useState("");
-  const [verification, setVerification] = useState("");
+  const [params] = useSearchParams();
+  const [verification, setVerification] = useState(params.get("verification") || "");
   const [status, setStatus] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -27,9 +32,8 @@ export default function PeopleTable({ role, reportName, toolbar }) {
 
   const q = useDebounced(search.trim());
   const filters = { role, q, verification, status, joined_from: from, joined_to: to };
-  const startIndex = (page - 1) * pageSize;
-  const { data, error, loading } = useApi(
-    "/admin/people", { ...filters, limit: pageSize, offset: startIndex }, ["person.updated"]
+    const { data, error, loading } = useApi(
+    "/admin/people", { ...filters, limit: pageSize, offset: (page - 1) * pageSize }, ["person.updated"]
   );
   const filter = (set) => (event) => {
     set(event.target.value);
@@ -39,18 +43,14 @@ export default function PeopleTable({ role, reportName, toolbar }) {
 
   return (
     <>
-      <div className="d-flex align-items-end flex-wrap gap-3 mt-4 mb-3">
-        {toolbar}
-        <InputGroup style={{ width: 300 }}>
-          <Form.Control aria-label="Search people" placeholder="Search by name, email or phone" value={search}
-            onChange={filter(setSearch)} />
-        </InputGroup>
-        <Form.Select aria-label="Verification" value={verification} onChange={filter(setVerification)}
-          style={{ width: 170 }}>
+      <div className="filters">
+        <Form.Control type="search" aria-label="Search people" placeholder="Search by name, email or phone" value={search}
+          onChange={filter(setSearch)} />
+        <Form.Select aria-label="Verification" value={verification} onChange={filter(setVerification)}>
           <option value="">Any verification</option>
           {Object.entries(VERIFICATION).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
         </Form.Select>
-        <Form.Select aria-label="Account" value={status} onChange={filter(setStatus)} style={{ width: 150 }}>
+        <Form.Select aria-label="Account" value={status} onChange={filter(setStatus)}>
           <option value="">Any account</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
@@ -65,7 +65,7 @@ export default function PeopleTable({ role, reportName, toolbar }) {
             <Form.Control type="date" value={to} min={from || undefined} onChange={filter(setTo)} />
           </Form.Group>
         </div>
-        <Form.Select aria-label="People per page" value={pageSize} style={{ width: 145 }}
+        <Form.Select aria-label="People per page" value={pageSize}
           onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }}>
           {[15, 30, 50, 100].map((size) => <option key={size} value={size}>{size} per page</option>)}
         </Form.Select>
@@ -93,55 +93,55 @@ export default function PeopleTable({ role, reportName, toolbar }) {
       <Table hover responsive className="align-middle" aria-busy={loading}>
         <thead>
           <tr>
-            <th>#</th>
-            <th>Name</th>
-            <th>Contact</th>
+            <th>Name and contact</th>
             <th>Address</th>
             {role === "handyman" && <th>Skills</th>}
             <th>Provided</th>
             <th>Verification</th>
-            <th>Account</th>
             <th>Joined</th>
-            <th>Action</th>
+            <th aria-label="Action" />
           </tr>
         </thead>
         <tbody>
-          {data?.items.map((person, index) => {
+          {data?.items.map((person) => {
             const profile = profileOf(person, role);
-            const { label, bg, text } = VERIFICATION[profile.verification];
+            const { label, tone } = VERIFICATION[profile.verification];
             return (
               <tr key={person.id}>
-                <td>{startIndex + index + 1}</td>
-                <td>{person.name}</td>
                 <td>
-                  <div style={{ overflowWrap: "anywhere", minWidth: 150 }}>{person.email || "No email"}</div>
-                  <div className="small text-muted">{person.phone || "No phone"}</div>
+                  <button type="button" className="row-title" onClick={() => setOpenId(person.id)}>{person.name}</button>
+                  {[person.email, person.phone].filter(Boolean).map((contact) => (
+                    <div key={contact} className="small text-muted" style={{ overflowWrap: "anywhere" }}>{contact}</div>
+                  ))}
                 </td>
                 <td>{formatAddress(person.address) || "—"}</td>
                 {role === "handyman" && <td>{profile.skills.map(categoryName).join(", ") || "—"}</td>}
                 <td>
-                  <div className="d-flex flex-wrap gap-1">
-                    <YesNo yes={person.phoneVerified}>Phone</YesNo>
-                    <YesNo yes={person.hasNid}>NID</YesNo>
-                    <YesNo yes={person.hasIdPhoto}>ID photo</YesNo>
+                  <div className="small">
+                    <Provided yes={person.phoneVerified}>verified phone</Provided>
+                    <Provided yes={person.hasNid}>national ID</Provided>
+                    <Provided yes={person.hasIdPhoto}>ID photo</Provided>
                   </div>
                 </td>
-                <td><Badge bg={bg} text={text}>{label}</Badge></td>
                 <td>
-                  <Badge bg={person.status === "active" ? "secondary" : "danger"} className="text-capitalize">
-                    {person.status}
-                  </Badge>
+                  <div className="d-flex flex-column align-items-start gap-1">
+                    <SoftTag tone={tone}>{label}</SoftTag>
+                    {person.status !== "active" && <SoftTag tone="red">Suspended</SoftTag>}
+                  </div>
                 </td>
-                <td>{formatDate(person.createdAt)}</td>
-                <td>
-                  <Button size="sm" variant="outline-primary" onClick={() => setOpenId(person.id)}>View</Button>
+                <td className="text-nowrap">{formatDate(person.createdAt)}</td>
+                <td className="text-end">
+                  <Button size="sm" variant={profile.verification === "pending" ? "primary" : "outline-primary"}
+                    onClick={() => setOpenId(person.id)}>
+                    {profile.verification === "pending" ? "Review" : "View"}
+                  </Button>
                 </td>
               </tr>
             );
           })}
           {!data?.items.length && (
             <tr>
-              <td colSpan="10" className="text-center text-muted py-4">
+              <td colSpan={role === "handyman" ? 7 : 6} className="text-center text-muted py-4">
                 {loading ? <Spinner animation="border" size="sm" /> : !error && "Nobody matches these filters."}
               </td>
             </tr>

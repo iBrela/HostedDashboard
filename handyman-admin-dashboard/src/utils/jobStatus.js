@@ -1,11 +1,11 @@
-// The backend's job statuses, in order. tone: see StatusTag.
+// The backend's job statuses, in order. tone: see SoftTag.
 export const JOB_STATUSES = Object.freeze({
   open: { label: "Open", tone: "amber" },
-  offered: { label: "Offered", tone: "blue" },
+  offered: { label: "Offered", tone: "purple" },
   accepted: { label: "Accepted", tone: "blue" },
-  in_progress: { label: "In Progress", tone: "blue" },
-  awaiting_payment: { label: "Awaiting Payment", tone: "blue" },
-  done: { label: "Done", tone: "mint" },
+  in_progress: { label: "In Progress", tone: "teal" },
+  awaiting_payment: { label: "Awaiting Payment", tone: "amber" },
+  done: { label: "Done", tone: "grey" },
   cancelled: { label: "Cancelled", tone: "red" },
 });
 

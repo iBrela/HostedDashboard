@@ -50,3 +50,11 @@ export function formatBudget(value) {
   const amount = Number(value);
   return Number.isFinite(amount) ? `BDT ${amount.toLocaleString("en-AU")}` : String(value);
 }
+
+/** How long ago something happened: "5 minutes", "3 hours", "2 days". */
+export function timeSince(value, now = Date.now()) {
+  const minutes = Math.max(0, Math.floor((now - new Date(value)) / 60_000));
+  const [count, unit] = minutes < 60 ? [minutes, "minute"]
+    : minutes < 1440 ? [Math.floor(minutes / 60), "hour"] : [Math.floor(minutes / 1440), "day"];
+  return `${count} ${unit}${count === 1 ? "" : "s"}`;
+}

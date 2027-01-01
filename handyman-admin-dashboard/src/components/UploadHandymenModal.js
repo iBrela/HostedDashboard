@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { Alert, Badge, Button, Form, Modal, Spinner, Table } from "react-bootstrap";
+import { Alert, Button, Form, Modal, Spinner, Table } from "react-bootstrap";
 import { saveAs } from "file-saver";
 import { upload } from "../api";
 import JOB_CATEGORIES from "../constants/jobCategories";
 import { countResults, RESULTS, saveLabel, TEMPLATE_COLUMNS } from "../utils/handymanList";
+import SoftTag from "./SoftTag";
 
 const PATH = "/admin/handyman-list/upload";
 
@@ -81,8 +82,8 @@ export default function UploadHandymenModal({ onHide, onSaved }) {
         {rows && (
           <>
             <div className="d-flex flex-wrap align-items-center gap-2 mb-2" role="status">
-              {Object.entries(RESULTS).filter(([key]) => counts[key]).map(([key, { label: name, bg, text }]) => (
-                <Badge key={key} bg={bg} text={text} className="border">{name}: {counts[key]}</Badge>
+              {Object.entries(RESULTS).filter(([key]) => counts[key]).map(([key, { label: name, tone }]) => (
+                <SoftTag key={key} tone={tone}>{name}: {counts[key]}</SoftTag>
               ))}
               {shown.length < rows.length || rows.some((row) => row.problems.length || row.warnings.length) ? (
                 <Form.Check id="only-problems" type="switch" label="Show only problems" className="ms-auto"
@@ -103,9 +104,7 @@ export default function UploadHandymenModal({ onHide, onSaved }) {
                     <td>{row.name || "—"}</td>
                     <td>{row.phone || "—"}</td>
                     <td>
-                      <Badge bg={RESULTS[row.result].bg} text={RESULTS[row.result].text} className="border">
-                        {RESULTS[row.result].label}
-                      </Badge>
+                      <SoftTag tone={RESULTS[row.result].tone}>{RESULTS[row.result].label}</SoftTag>
                       {row.problems.map((text) => <div key={text} className="small text-danger">{text}</div>)}
                       {row.warnings.map((text) => <div key={text} className="small text-muted">{text}</div>)}
                     </td>
@@ -118,8 +117,8 @@ export default function UploadHandymenModal({ onHide, onSaved }) {
       </Modal.Body>
       <Modal.Footer>
         {rows && !label && <span className="me-auto text-muted">There is nothing to save in this file.</span>}
-        <Button variant="secondary" onClick={onHide}>Cancel</Button>
-        {label && <Button variant="success" disabled={busy} onClick={() => send(file, true)}>{label}</Button>}
+        <Button variant="outline-secondary" onClick={onHide}>Cancel</Button>
+        {label && <Button disabled={busy} onClick={() => send(file, true)}>{label}</Button>}
       </Modal.Footer>
     </Modal>
   );

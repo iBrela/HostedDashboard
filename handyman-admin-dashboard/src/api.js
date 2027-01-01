@@ -1,6 +1,8 @@
 // Talks to the Handyman backend: login, requests and live updates.
 
-const BASE = (process.env.REACT_APP_API_URL || "http://localhost:8000").replace(/\/$/, "");
+// On a server, the dashboard and the API share one address (see Caddyfile).
+const DEFAULT = process.env.NODE_ENV === "production" ? window.location.origin : "http://localhost:8000";
+const BASE = (process.env.REACT_APP_API_URL || DEFAULT).replace(/\/$/, "");
 const SESSION_KEY = "handyman-session";
 
 export class ApiError extends Error {

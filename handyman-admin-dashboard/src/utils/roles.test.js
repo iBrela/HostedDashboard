@@ -18,3 +18,11 @@ test("only owners can make owners", () => {
   expect(isAdmin(owner) && isAdmin(admin)).toBe(true);
   expect(isAdmin({ staffRole: "staff" })).toBe(false);
 });
+
+test("the super admin manages everyone, and nobody else manages them", () => {
+  const boss = { id: "4", staffRole: "super_admin" };
+  expect(isAdmin(boss)).toBe(true);
+  expect(canManage(boss, other) && canManage(boss, boss)).toBe(true);
+  expect(canManage(owner, { ...boss, invite: null })).toBe(false);
+  expect(rolesToGive(boss)).toEqual(["staff", "admin", "owner"]);
+});

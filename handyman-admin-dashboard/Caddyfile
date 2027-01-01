@@ -1,0 +1,37 @@
+# SITE_ADDRESS is the domain, which also gets a free HTTPS certificate, or ":80" behind another web server.
+# Then set TRUSTED_PROXIES to that server's address, so limits count visitors and not the server.
+{
+	servers {
+		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+	}
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Robots-Tag noindex
+		-Server
+	}
+
+	@api path /v1/* /health /docs /docs/* /openapi.json
+	handle @api {
+		request_body {
+			max_size 16MB
+		}
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv
+		@hashed path /static/*
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		@page not path /static/*
+		header @page Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+}

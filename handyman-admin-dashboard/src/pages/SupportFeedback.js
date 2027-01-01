@@ -1,91 +1,21 @@
 import React, { useState } from "react";
-import { Alert, Badge, Button, Card, Form, Modal, Spinner, Table } from "react-bootstrap";
-import { getAll, patch, post } from "../api";
+import { Alert, Button, Form, Spinner, Table } from "react-bootstrap";
+import { getAll } from "../api";
 import useApi from "../useApi";
 import useDebounced from "../useDebounced";
 import ExportReportButton from "../components/ExportReportButton";
+import PageHeader from "../components/PageHeader";
 import PaginationControls from "../components/PaginationControls";
-import StickyHeader from "../components/StickyHeader";
+import SoftTag from "../components/SoftTag";
+import TicketModal from "../components/TicketModal";
 import { formatDateTime } from "../utils/jobPresentation";
+import { TICKET_STATUSES } from "../utils/tickets";
 
-const STATUSES = {
-  open: { label: "Open", bg: "primary" },
-  in_progress: { label: "In Progress", bg: "warning", text: "dark" },
-  resolved: { label: "Resolved", bg: "success" },
-};
 // The choices in the app's support form.
 const CATEGORIES = [
   "Technical Issue", "Billing & Payments", "Account Management", "Feature Request", "General Inquiry",
 ];
 const PAGE_SIZE = 10;
-
-const StatusBadge = ({ status }) => (
-  <Badge bg={STATUSES[status].bg} text={STATUSES[status].text}>{STATUSES[status].label}</Badge>
-);
-
-function TicketModal({ ticket, onHide, onChanged }) {
-  const [message, setMessage] = useState("");
-  const [notice, setNotice] = useState(null);
-  const [saving, setSaving] = useState(false);
-
-  const run = async (action, done) => {
-    setSaving(true);
-    setNotice(null);
-    try {
-      onChanged(await action());
-      setNotice({ variant: "success", text: done });
-      return true;
-    } catch (err) {
-      setNotice({ variant: "danger", text: err.message });
-      return false;
-    } finally {
-      setSaving(false);
-    }
-  };
-  const reply = async (event) => {
-    event.preventDefault();
-    if (await run(() => post(`/admin/support/${ticket.id}/replies`, { message }),
-      ticket.email ? `Saved. ${ticket.email} will get it in the app and by email.` : "Saved. They will get it in the app.")) setMessage("");
-  };
-
-  return (
-    <Modal show onHide={onHide} centered scrollable>
-      <Modal.Header closeButton><Modal.Title>{ticket.subject}</Modal.Title></Modal.Header>
-      <Modal.Body>
-        <div className="mb-2"><strong>From:</strong> {ticket.name || "No account"}{ticket.email && ` (${ticket.email})`}</div>
-        <div className="mb-2"><strong>Category:</strong> {ticket.category}</div>
-        <div className="mb-2"><strong>Sent:</strong> {formatDateTime(ticket.createdAt)}</div>
-        <div className="mb-3 p-2 bg-light border rounded" style={{ whiteSpace: "pre-wrap" }}>{ticket.message}</div>
-        {ticket.replies.map((item) => (
-          <Card key={item.createdAt + item.message} className={`mb-2 ${item.fromStaff ? "ms-4" : "me-4"}`}>
-            <Card.Body className="p-2">
-              <div className="small text-muted">{item.authorName} · {formatDateTime(item.createdAt)}</div>
-              <div style={{ whiteSpace: "pre-wrap" }}>{item.message}</div>
-            </Card.Body>
-          </Card>
-        ))}
-        <hr />
-        <Form.Group className="mb-3" controlId="ticket-status">
-          <Form.Label>Status</Form.Label>
-          <Form.Select value={ticket.status} disabled={saving}
-            onChange={(event) => run(() => patch(`/admin/support/${ticket.id}`, { status: event.target.value }),
-              "Status changed.")}>
-            {Object.entries(STATUSES).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
-          </Form.Select>
-        </Form.Group>
-        <Form onSubmit={reply}>
-          <Form.Group className="mb-3" controlId="ticket-reply">
-            <Form.Label>Reply</Form.Label>
-            <Form.Control as="textarea" rows={4} required maxLength={5000} value={message}
-              onChange={(event) => setMessage(event.target.value)} />
-          </Form.Group>
-          {notice && <Alert variant={notice.variant}>{notice.text}</Alert>}
-          <Button type="submit" className="w-100" disabled={saving || !message.trim()}>Send reply</Button>
-        </Form>
-      </Modal.Body>
-    </Modal>
-  );
-}
 
 export default function SupportFeedback() {
   const [search, setSearch] = useState("");
@@ -104,16 +34,16 @@ export default function SupportFeedback() {
   };
 
   return (
-    <div className="p-4">
-      <StickyHeader pageTitle="Support & Feedback" />
-      <div className="d-flex align-items-center flex-wrap gap-3 my-4">
-        <Form.Control aria-label="Search requests" placeholder="Search by person, email, subject or ID" value={search}
-          onChange={filter(setSearch)} style={{ width: 320 }} />
-        <Form.Select aria-label="Status" value={status} onChange={filter(setStatus)} style={{ width: 170 }}>
+    <>
+      <PageHeader title="Support" text="Questions and problems people sent from the app." />
+      <div className="filters">
+        <Form.Control type="search" aria-label="Search requests" placeholder="Search by person, email, subject or ID" value={search}
+          onChange={filter(setSearch)} />
+        <Form.Select aria-label="Status" value={status} onChange={filter(setStatus)}>
           <option value="">Any status</option>
-          {Object.entries(STATUSES).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
+          {Object.entries(TICKET_STATUSES).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
         </Form.Select>
-        <Form.Select aria-label="Category" value={category} onChange={filter(setCategory)} style={{ width: 210 }}>
+        <Form.Select aria-label="Category" value={category} onChange={filter(setCategory)}>
           <option value="">Any category</option>
           {CATEGORIES.map((name) => <option key={name}>{name}</option>)}
         </Form.Select>
@@ -126,7 +56,7 @@ export default function SupportFeedback() {
             { header: "Email", value: (t) => t.email },
             { header: "Subject", value: (t) => t.subject },
             { header: "Category", value: (t) => t.category },
-            { header: "Status", value: (t) => STATUSES[t.status].label },
+            { header: "Status", value: (t) => TICKET_STATUSES[t.status].label },
             { header: "Created", value: (t) => formatDateTime(t.createdAt) },
           ]}
         />
@@ -134,17 +64,21 @@ export default function SupportFeedback() {
       {error && <Alert variant="danger">{error.message}</Alert>}
       <Table hover responsive className="align-middle" aria-busy={loading}>
         <thead>
-          <tr>{["User", "Subject", "Category", "Status", "Created", "Action"].map((t) => <th key={t}>{t}</th>)}</tr>
+          <tr>{["Subject", "From", "Category", "Status", "Sent", ""].map((t) => <th key={t}>{t}</th>)}</tr>
         </thead>
         <tbody>
           {data?.items.map((item) => (
             <tr key={item.id}>
+              <td><button type="button" className="row-title" onClick={() => setOpened(item)}>{item.subject}</button></td>
               <td>{item.name || item.email}</td>
-              <td>{item.subject}</td>
               <td>{item.category}</td>
-              <td><StatusBadge status={item.status} /></td>
+              <td><SoftTag tone={TICKET_STATUSES[item.status].tone}>{TICKET_STATUSES[item.status].label}</SoftTag></td>
               <td>{formatDateTime(item.createdAt)}</td>
-              <td><Button size="sm" onClick={() => setOpened(item)}>View</Button></td>
+              <td className="text-end">
+                <Button size="sm" variant={item.status === "open" ? "primary" : "outline-primary"} onClick={() => setOpened(item)}>
+                  {item.status === "open" ? "Reply" : "View"}
+                </Button>
+              </td>
             </tr>
           ))}
           {!data?.items.length && (
@@ -161,6 +95,6 @@ export default function SupportFeedback() {
         <TicketModal key={ticket.id} ticket={ticket} onHide={() => setOpened(null)}
           onChanged={(changed) => { setOpened(changed); reload(); }} />
       )}
-    </div>
+    </>
   );
 }
