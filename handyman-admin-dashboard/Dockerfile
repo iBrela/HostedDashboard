@@ -1,5 +1,5 @@
 # The dashboard, and the web server in front of the API. See HandymanBackend/deploy.
-FROM node:20-alpine AS build
+FROM --platform=$BUILDPLATFORM node:20-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund

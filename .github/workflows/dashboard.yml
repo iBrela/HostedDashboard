@@ -1,10 +1,10 @@
-# Tests the dashboard on every change. On main it also builds the image and puts it on the development server.
+# Tests the dashboard on every change. On the development branch it also builds the image and puts it on the development server.
 # Setup: HandymanBackend/deploy/README.md
 name: Dashboard
 
 on:
   push:
-    branches: [main]
+    branches: [main, development]
     paths: ["handyman-admin-dashboard/**", ".github/workflows/dashboard.yml"]
   pull_request:
     paths: ["handyman-admin-dashboard/**", ".github/workflows/dashboard.yml"]
@@ -34,16 +34,17 @@ jobs:
 
   deploy:
     needs: test
-    if: github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/development' && vars.DEV_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    environment: development
     concurrency: deploy-development
     permissions:
       contents: read
       packages: write
     env:
       GITHUB_TOKEN: ${{ github.token }}
-      TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
+      TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
     steps:
       - uses: actions/checkout@v7
       - name: Build and store the image
@@ -53,11 +54,11 @@ jobs:
           docker push "$IMAGE"
       - name: Connect to the server
         env:
-          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
           install -m 700 -d ~/.ssh
           (umask 077; printf '%s\n' "$KEY" > ~/.ssh/id_ed25519; printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts)
       - name: Start the new version
         run: |
-          echo "$GITHUB_TOKEN" | ssh -p "${{ vars.DEPLOY_PORT || 22 }}" "$TARGET" "/opt/handyman/deploy.sh web $IMAGE $GITHUB_ACTOR"
+          echo "$GITHUB_TOKEN" | ssh -p "${{ vars.VPS_PORT || 22 }}" "$TARGET" "/opt/handyman/deploy.sh web $IMAGE $GITHUB_ACTOR"

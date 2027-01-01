@@ -1,12 +1,13 @@
-# SITE_ADDRESS is the domain, which also gets a free HTTPS certificate, or ":80" behind another web server.
-# Then set TRUSTED_PROXIES to that server's address, so limits count visitors and not the server.
+# The server's own web server handles the domain and HTTPS, and passes visitors on to this one. It sends their
+# address along, so limits count visitors and not the server.
 {
+	auto_https off
 	servers {
-		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+		trusted_proxies static private_ranges
 	}
 }
 
-{$SITE_ADDRESS::80} {
+:80 {
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000"
