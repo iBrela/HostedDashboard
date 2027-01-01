@@ -4,6 +4,11 @@ Administrator Dashboard with local AI triage and provider recommendations.
 
 ## Local setup
 
+Start the backend first, as described in the HandymanBackend README, and create your
+login with its `create_owner` script. Put `AI_URL=http://127.0.0.1:8080` in the
+backend's `.env` to use the AI service below. Without it, handymen are ranked by
+distance, rating and free time.
+
 Required software:
 
 - Python 3.9 or newer
@@ -28,8 +33,7 @@ and starts both local services:
 - AI API: `http://127.0.0.1:8080`
 - Dashboard: `http://127.0.0.1:3000/job-management`
 
-The Dashboard reads the existing Firebase `Job` and provider records. Team
-members still need access permitted by the Firebase project rules.
+The Dashboard only talks to the backend, which asks the AI service for suggestions.
 
 Manual setup and troubleshooting are in
 [`ai-service/docs/LOCAL_SETUP.md`](ai-service/docs/LOCAL_SETUP.md).

@@ -2,8 +2,34 @@ rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    match /{allPaths=**} {
-      allow read, write: if request.auth != null;
+    function isPhoto() {
+      return request.resource.size < 15 * 1024 * 1024
+             && request.resource.contentType.matches('image/.*');
+    }
+    function uploadedByMe() {
+      return request.resource.metadata.ownerUid == request.auth.uid;
+    }
+    function ownedByMe() {
+      return resource.metadata.ownerUid == request.auth.uid;
+    }
+
+    // ID photos. Admins open them through the download link saved on the profile.
+    match /photo_id_cards/{uid}/{fileName} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid && isPhoto();
+    }
+
+    match /profile_pictures/{fileName} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null && isPhoto() && uploadedByMe() && resource == null;
+    }
+
+    match /jobImages/{jobId}/{fileName} {
+      allow read: if request.auth != null;
+      // Replacing a file counts as "create" too.
+      allow create: if request.auth != null && isPhoto() && uploadedByMe()
+                    && (resource == null || ownedByMe());
+      allow delete: if request.auth != null && ownedByMe();
     }
   }
 }

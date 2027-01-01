@@ -39,11 +39,14 @@ if not exist "%PROJECT_ROOT%\handyman-admin-dashboard\node_modules" (
   popd
 )
 
+curl.exe --silent --fail http://localhost:8000/health >nul 2>nul
+if errorlevel 1 echo The backend isn't running on port 8000, so nobody can log in yet. See the HandymanBackend README.
+
 echo AI API:    http://127.0.0.1:8080
 echo Dashboard: http://127.0.0.1:3000/job-management
 
 start "Handyman AI" cmd /k "cd /d ""%PROJECT_ROOT%\ai-service"" && set HANDYMAN_AI_PROVIDER=ollama && set HANDYMAN_OLLAMA_MODEL=%HANDYMAN_OLLAMA_MODEL% && set HANDYMAN_CORS_ORIGIN=http://127.0.0.1:3000 && %PYTHON_CMD% -m app.api.server --port 8080"
-start "Handyman Dashboard" cmd /k "cd /d ""%PROJECT_ROOT%\handyman-admin-dashboard"" && set REACT_APP_USE_LOCAL_FIXTURES=false && set REACT_APP_LOCAL_AI_SERVICE_URL=http://127.0.0.1:8080 && npm start"
+start "Handyman Dashboard" cmd /k "cd /d ""%PROJECT_ROOT%\handyman-admin-dashboard"" && npm start"
 exit /b 0
 
 :missing_ollama

@@ -1,6 +1,328 @@
 {
   "rules": {
-    ".read": "auth != null",
-    ".write": "auth != null"
+    "accounts": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'",
+      ".write": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "customerId": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.val() === auth.uid && !root.child('User').child(auth.uid).exists() && newData.parent().parent().parent().child('User').child(auth.uid).child('authUid').val() === auth.uid"
+        },
+        "handymanId": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.val() === auth.uid && !root.child('Handyman').child(auth.uid).exists() && newData.parent().parent().parent().child('Handyman').child(auth.uid).child('authUid').val() === auth.uid"
+        }
+      }
+    },
+    "admin": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active' && root.child('admin').child(auth.uid).child('role').val().toLowerCase() === 'admin'",
+      ".write": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active' && root.child('admin').child(auth.uid).child('role').val().toLowerCase() === 'admin'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "password": {
+          ".validate": false
+        }
+      }
+    },
+    "User": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'",
+      "$id": {
+        ".read": "auth != null && (root.child('accounts').child(auth.uid).child('customerId').isString() && $id === root.child('accounts').child(auth.uid).child('customerId').val())",
+        ".write": "auth != null && (root.child('admin').child(auth.uid).child('status').val() === 'active' || (newData.exists() && newData.parent().parent().child('accounts').child(auth.uid).child('customerId').val() === $id && (data.exists() || !root.child('accounts').child(auth.uid).child('customerId').exists())))",
+        "password": {
+          ".validate": false
+        },
+        "firstName": {
+          ".read": "auth != null"
+        },
+        "lastName": {
+          ".read": "auth != null"
+        },
+        "city": {
+          ".read": "auth != null"
+        },
+        "bio": {
+          ".read": "auth != null"
+        },
+        "profileImageUrl": {
+          ".read": "auth != null"
+        },
+        "averageRating": {
+          ".read": "auth != null",
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (!data.parent().exists() && newData.val() === 0)"
+        },
+        "reviewCount": {
+          ".read": "auth != null",
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (!data.parent().exists() && newData.val() === 0)"
+        },
+        "authUid": {
+          ".read": "auth != null",
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (!data.parent().exists() && newData.val() === auth.uid)"
+        },
+        "approvedBy": {
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (!data.parent().exists() && newData.val() === '')"
+        },
+        "isPhoneVerified": {
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (!data.parent().exists())"
+        },
+        "verified": {
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active'"
+        },
+        "idApprovedStatus": {
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active'"
+        },
+        "status": {
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (!data.parent().exists())"
+        },
+        "allJobs": {
+          ".read": "auth != null",
+          ".indexOn": ".value",
+          "$key": {
+            ".write": "auth != null && (newData.exists() ? (newData.isString() && !data.exists() && root.child('Job').child(newData.val()).child('customerId').val() === $id && (root.child('accounts').child(auth.uid).child('handymanId').isString() && root.child('Job').child(newData.val()).child('assignedTo').val() === root.child('accounts').child(auth.uid).child('handymanId').val())) : (data.isString() && root.child('Job').child(data.val()).child('customerId').val() === $id && (root.child('accounts').child(auth.uid).child('handymanId').isString() && root.child('Job').child(data.val()).child('assignedTo').val() === root.child('accounts').child(auth.uid).child('handymanId').val())))"
+          }
+        },
+        "notAssignedJobs": {
+          ".read": "auth != null",
+          ".indexOn": ".value",
+          "$key": {
+            ".write": "auth != null && (newData.exists() ? (newData.isString() && !data.exists() && root.child('Job').child(newData.val()).child('customerId').val() === $id && (root.child('accounts').child(auth.uid).child('handymanId').isString() && root.child('Job').child(newData.val()).child('assignedTo').val() === root.child('accounts').child(auth.uid).child('handymanId').val())) : (data.isString() && root.child('Job').child(data.val()).child('customerId').val() === $id && (root.child('accounts').child(auth.uid).child('handymanId').isString() && root.child('Job').child(data.val()).child('assignedTo').val() === root.child('accounts').child(auth.uid).child('handymanId').val())))"
+          }
+        },
+        "assignedJobs": {
+          ".read": "auth != null",
+          ".indexOn": ".value",
+          "$key": {
+            ".write": "auth != null && (newData.exists() ? (newData.isString() && !data.exists() && root.child('Job').child(newData.val()).child('customerId').val() === $id && (root.child('accounts').child(auth.uid).child('handymanId').isString() && root.child('Job').child(newData.val()).child('assignedTo').val() === root.child('accounts').child(auth.uid).child('handymanId').val())) : (data.isString() && root.child('Job').child(data.val()).child('customerId').val() === $id && (root.child('accounts').child(auth.uid).child('handymanId').isString() && root.child('Job').child(data.val()).child('assignedTo').val() === root.child('accounts').child(auth.uid).child('handymanId').val())))"
+          }
+        },
+        "inProgressJobs": {
+          ".read": "auth != null",
+          ".indexOn": ".value",
+          "$key": {
+            ".write": "auth != null && (newData.exists() ? (newData.isString() && !data.exists() && root.child('Job').child(newData.val()).child('customerId').val() === $id && (root.child('accounts').child(auth.uid).child('handymanId').isString() && root.child('Job').child(newData.val()).child('assignedTo').val() === root.child('accounts').child(auth.uid).child('handymanId').val())) : (data.isString() && root.child('Job').child(data.val()).child('customerId').val() === $id && (root.child('accounts').child(auth.uid).child('handymanId').isString() && root.child('Job').child(data.val()).child('assignedTo').val() === root.child('accounts').child(auth.uid).child('handymanId').val())))"
+          }
+        },
+        "completedJobs": {
+          ".read": "auth != null",
+          ".indexOn": ".value",
+          "$key": {
+            ".write": "auth != null && (newData.exists() ? (newData.isString() && !data.exists() && root.child('Job').child(newData.val()).child('customerId').val() === $id && (root.child('accounts').child(auth.uid).child('handymanId').isString() && root.child('Job').child(newData.val()).child('assignedTo').val() === root.child('accounts').child(auth.uid).child('handymanId').val())) : (data.isString() && root.child('Job').child(data.val()).child('customerId').val() === $id && (root.child('accounts').child(auth.uid).child('handymanId').isString() && root.child('Job').child(data.val()).child('assignedTo').val() === root.child('accounts').child(auth.uid).child('handymanId').val())))"
+          }
+        },
+        "cancelledJobs": {
+          ".read": "auth != null",
+          ".indexOn": ".value",
+          "$key": {
+            ".write": "auth != null && (newData.exists() ? (newData.isString() && !data.exists() && root.child('Job').child(newData.val()).child('customerId').val() === $id && (root.child('accounts').child(auth.uid).child('handymanId').isString() && root.child('Job').child(newData.val()).child('assignedTo').val() === root.child('accounts').child(auth.uid).child('handymanId').val())) : (data.isString() && root.child('Job').child(data.val()).child('customerId').val() === $id && (root.child('accounts').child(auth.uid).child('handymanId').isString() && root.child('Job').child(data.val()).child('assignedTo').val() === root.child('accounts').child(auth.uid).child('handymanId').val())))"
+          }
+        }
+      },
+      ".write": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'"
+    },
+    "Handyman": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'",
+      "$id": {
+        ".read": "auth != null && (root.child('accounts').child(auth.uid).child('handymanId').isString() && $id === root.child('accounts').child(auth.uid).child('handymanId').val())",
+        ".write": "auth != null && (root.child('admin').child(auth.uid).child('status').val() === 'active' || (newData.exists() && newData.parent().parent().child('accounts').child(auth.uid).child('handymanId').val() === $id && (data.exists() || !root.child('accounts').child(auth.uid).child('handymanId').exists())))",
+        "password": {
+          ".validate": false
+        },
+        "firstName": {
+          ".read": "auth != null"
+        },
+        "lastName": {
+          ".read": "auth != null"
+        },
+        "city": {
+          ".read": "auth != null"
+        },
+        "bio": {
+          ".read": "auth != null"
+        },
+        "profileImageUrl": {
+          ".read": "auth != null"
+        },
+        "averageRating": {
+          ".read": "auth != null",
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (!data.parent().exists() && newData.val() === 0)"
+        },
+        "reviewCount": {
+          ".read": "auth != null",
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (!data.parent().exists() && newData.val() === 0)"
+        },
+        "authUid": {
+          ".read": "auth != null",
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (!data.parent().exists() && newData.val() === auth.uid)"
+        },
+        "primaryTrade": {
+          ".read": "auth != null"
+        },
+        "skills": {
+          ".read": "auth != null"
+        },
+        "experienceYears": {
+          ".read": "auth != null"
+        },
+        "hourlyRate": {
+          ".read": "auth != null"
+        },
+        "verificationStatus": {
+          ".read": "auth != null",
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (!data.parent().exists() && newData.val() === 'pending')"
+        },
+        "approvedBy": {
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (!data.parent().exists() && newData.val() === '')"
+        },
+        "isPhoneVerified": {
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (!data.parent().exists())"
+        },
+        "verified": {
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active'"
+        },
+        "idApprovedStatus": {
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active'"
+        },
+        "verificationStatusManual": {
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active'"
+        },
+        "certificateApprovedStatus": {
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (!data.parent().exists() && newData.isString() && newData.val().toLowerCase() !== 'approved')"
+        },
+        "allJobs": {
+          ".read": "auth != null",
+          ".indexOn": ".value",
+          "$key": {
+            ".write": "auth != null && (newData.exists() ? (newData.isString() && !data.exists() && root.child('Job').child(newData.val()).child('assignedTo').val() === $id && (root.child('accounts').child(auth.uid).child('customerId').isString() && root.child('Job').child(newData.val()).child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val())) : (data.isString() && root.child('Job').child(data.val()).child('assignedTo').val() === $id && (root.child('accounts').child(auth.uid).child('customerId').isString() && root.child('Job').child(data.val()).child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val())))"
+          }
+        },
+        "pendingJobs": {
+          ".read": "auth != null",
+          ".indexOn": ".value",
+          "$key": {
+            ".write": "auth != null && (newData.exists() ? (newData.isString() && !data.exists() && root.child('Job').child(newData.val()).child('assignedTo').val() === $id && (root.child('accounts').child(auth.uid).child('customerId').isString() && root.child('Job').child(newData.val()).child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val())) : (data.isString() && root.child('Job').child(data.val()).child('assignedTo').val() === $id && (root.child('accounts').child(auth.uid).child('customerId').isString() && root.child('Job').child(data.val()).child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val())))"
+          }
+        },
+        "acceptedJobs": {
+          ".read": "auth != null",
+          ".indexOn": ".value",
+          "$key": {
+            ".write": "auth != null && (newData.exists() ? (newData.isString() && !data.exists() && root.child('Job').child(newData.val()).child('assignedTo').val() === $id && (root.child('accounts').child(auth.uid).child('customerId').isString() && root.child('Job').child(newData.val()).child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val())) : (data.isString() && root.child('Job').child(data.val()).child('assignedTo').val() === $id && (root.child('accounts').child(auth.uid).child('customerId').isString() && root.child('Job').child(data.val()).child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val())))"
+          }
+        },
+        "inProgressJobs": {
+          ".read": "auth != null",
+          ".indexOn": ".value",
+          "$key": {
+            ".write": "auth != null && (newData.exists() ? (newData.isString() && !data.exists() && root.child('Job').child(newData.val()).child('assignedTo').val() === $id && (root.child('accounts').child(auth.uid).child('customerId').isString() && root.child('Job').child(newData.val()).child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val())) : (data.isString() && root.child('Job').child(data.val()).child('assignedTo').val() === $id && (root.child('accounts').child(auth.uid).child('customerId').isString() && root.child('Job').child(data.val()).child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val())))"
+          }
+        },
+        "completedJobs": {
+          ".read": "auth != null",
+          ".indexOn": ".value",
+          "$key": {
+            ".write": "auth != null && (newData.exists() ? (newData.isString() && !data.exists() && root.child('Job').child(newData.val()).child('assignedTo').val() === $id && (root.child('accounts').child(auth.uid).child('customerId').isString() && root.child('Job').child(newData.val()).child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val())) : (data.isString() && root.child('Job').child(data.val()).child('assignedTo').val() === $id && (root.child('accounts').child(auth.uid).child('customerId').isString() && root.child('Job').child(data.val()).child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val())))"
+          }
+        },
+        "cancelledJobs": {
+          ".read": "auth != null",
+          ".indexOn": ".value",
+          "$key": {
+            ".write": "auth != null && (newData.exists() ? (newData.isString() && !data.exists() && root.child('Job').child(newData.val()).child('assignedTo').val() === $id && (root.child('accounts').child(auth.uid).child('customerId').isString() && root.child('Job').child(newData.val()).child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val())) : (data.isString() && root.child('Job').child(data.val()).child('assignedTo').val() === $id && (root.child('accounts').child(auth.uid).child('customerId').isString() && root.child('Job').child(data.val()).child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val())))"
+          }
+        }
+      },
+      ".write": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'"
+    },
+    "Job": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'",
+      ".indexOn": [
+        "customerId",
+        "assignedTo"
+      ],
+      "$jobId": {
+        ".write": "auth != null && newData.exists() && (data.exists() ? ((root.child('accounts').child(auth.uid).child('customerId').isString() && data.child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val()) || (root.child('accounts').child(auth.uid).child('handymanId').isString() && data.child('assignedTo').val() === root.child('accounts').child(auth.uid).child('handymanId').val())) : (root.child('accounts').child(auth.uid).child('customerId').isString() && newData.child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val()))",
+        "customerId": {
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (!data.parent().exists())"
+        },
+        "assignedTo": {
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (newData.val() === '')"
+        },
+        "paymentStatus": {
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (newData.val() === '' || (root.child('accounts').child(auth.uid).child('customerId').isString() && data.parent().child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val()))"
+        },
+        "custpay": {
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (newData.val() === '' || (root.child('accounts').child(auth.uid).child('customerId').isString() && data.parent().child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val()))"
+        },
+        "handypay": {
+          ".validate": "newData.val() === data.val() || root.child('admin').child(auth.uid).child('status').val() === 'active' || (newData.val() === '' || (root.child('accounts').child(auth.uid).child('handymanId').isString() && data.parent().child('assignedTo').val() === root.child('accounts').child(auth.uid).child('handymanId').val()))"
+        },
+        "quotedHandymen": {
+          "$handymanId": {
+            ".write": "auth != null && (root.child('accounts').child(auth.uid).child('handymanId').isString() && $handymanId === root.child('accounts').child(auth.uid).child('handymanId').val()) && newData.val() === true && data.parent().parent().exists()"
+          }
+        }
+      }
+    },
+    "Reviews": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'",
+      ".indexOn": [
+        "customerId",
+        "handymanId"
+      ],
+      "$reviewId": {
+        ".write": "auth != null && !data.exists() && newData.child('jobId').isString() && $reviewId === newData.child('jobId').val() + '_' + newData.child('reviewerType').val() && root.child('Job').child(newData.child('jobId').val()).child('jobStatus').val() === 'Done' && root.child('Job').child(newData.child('jobId').val()).child('customerId').val() === newData.child('customerId').val() && root.child('Job').child(newData.child('jobId').val()).child('assignedTo').val() === newData.child('handymanId').val() && newData.child('rating').isNumber() && newData.child('rating').val() > 0 && newData.child('rating').val() <= 5 && ((newData.child('reviewerType').val() === 'customer' && (root.child('accounts').child(auth.uid).child('customerId').isString() && root.child('Job').child(newData.child('jobId').val()).child('customerId').val() === root.child('accounts').child(auth.uid).child('customerId').val())) || (newData.child('reviewerType').val() === 'handyman' && (root.child('accounts').child(auth.uid).child('handymanId').isString() && root.child('Job').child(newData.child('jobId').val()).child('assignedTo').val() === root.child('accounts').child(auth.uid).child('handymanId').val())))"
+      }
+    },
+    "support_requests": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'",
+      ".write": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'",
+      "$id": {
+        ".write": "auth != null && !data.exists() && newData.exists()"
+      }
+    },
+    "Payments": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'"
+    },
+    "Settings": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'",
+      ".write": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'"
+    },
+    "dashboard_content": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'",
+      ".write": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'"
+    },
+    "EvaluationJobHistory": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'",
+      ".write": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'"
+    },
+    "TestDatasets": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'",
+      ".write": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'"
+    },
+    "serviceAnalytics": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'",
+      "$group": {
+        "$year": {
+          "$month": {
+            "$metric": {
+              ".read": "auth != null",
+              ".write": "auth != null && newData.isNumber() && (data.exists() ? newData.val() === data.val() + 1 : newData.val() === 1)"
+            }
+          }
+        }
+      }
+    },
+    "userEngagement": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).child('status').val() === 'active'",
+      "$year": {
+        "$month": {
+          "$metric": {
+            ".read": "auth != null",
+            ".write": "auth != null && newData.isNumber() && newData.val() >= 0 && (!data.exists() || newData.val() >= data.val())"
+          }
+        }
+      }
+    }
   }
 }

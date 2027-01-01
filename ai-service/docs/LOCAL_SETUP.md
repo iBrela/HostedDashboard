@@ -38,6 +38,9 @@ The script checks the required commands, starts Ollama when needed, downloads
 the model, installs Dashboard dependencies on the first run, and opens both
 local services.
 
+The Dashboard also needs the HandymanBackend API on port 8000, with
+`AI_URL=http://127.0.0.1:8080` in its `.env`.
+
 ## Manual start
 
 Terminal 1:
@@ -62,7 +65,7 @@ Terminal 3:
 ```bash
 cd handyman-admin-dashboard
 npm ci
-REACT_APP_LOCAL_AI_SERVICE_URL=http://127.0.0.1:8080 npm start
+npm start
 ```
 
 Open `http://127.0.0.1:3000/job-management`.
@@ -75,7 +78,8 @@ curl http://127.0.0.1:8080/health
 ```
 
 If the Dashboard cannot load recommendations, confirm that the AI API is on
-port 8080 and restart the Dashboard after changing its environment variables.
+port 8080 and that the backend's `AI_URL` points to it. Restart the backend after
+changing its `.env`.
 
 ## Isolated evaluation dataset
 
@@ -94,13 +98,13 @@ macOS/Linux:
 ./scripts/start-test-environment.sh
 ```
 
-The first run downloads Firebase Tools through `npx`. Open
-`http://127.0.0.1:3000/job-management` and sign in with
-`admin@example.com / admin123`. Firebase Emulator UI is available at
-`http://127.0.0.1:4000`.
+The first run downloads Firebase Tools through `npx`. Firebase Emulator UI is
+available at `http://127.0.0.1:4000`. The Dashboard isn't part of this environment
+any more, because it uses the backend instead of Firebase.
 
-The evaluation environment starts in **Manual** assignment mode. Turn on
-**Automatic AI assignment** in Job Management before creating a new test job.
+The evaluation environment starts in **Manual** assignment mode. In the Emulator
+UI, open `Settings/jobAssignment` and set `mode` to `AUTO` and `enabledAt` to the
+current time (such as `2027-01-01T06:00:00Z`) before creating a new test job.
 Only jobs created after the switch is enabled are considered; existing jobs
 are never bulk-assigned. The startup script also runs the Firebase assignment
 worker, so automatic assignment continues even when the Job Management page is
