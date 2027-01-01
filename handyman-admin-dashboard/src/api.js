@@ -58,14 +58,15 @@ async function send(method, path, { params, body, token } = {}) {
     if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, value);
   });
   let response;
+  const isForm = body instanceof FormData; // the browser sets its content type
   try {
     response = await fetch(url, {
       method,
       headers: {
-        ...(body !== undefined && { "Content-Type": "application/json" }),
+        ...(body !== undefined && !isForm && { "Content-Type": "application/json" }),
         ...(token && { Authorization: `Bearer ${token}` }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError(0, { code: "OFFLINE", message: "Can't reach the server. Check your connection and try again." });
@@ -119,6 +120,13 @@ export const get = (path, params) => request("GET", path, { params });
 export const post = (path, body = {}) => request("POST", path, { body });
 export const put = (path, body) => request("PUT", path, { body });
 export const patch = (path, body) => request("PATCH", path, { body });
+export const remove = (path) => request("DELETE", path);
+
+export function upload(path, file, params) {
+  const body = new FormData();
+  body.append("file", file);
+  return request("POST", path, { body, params });
+}
 
 /** Every row of a paged list, for reports. */
 export async function getAll(path, params) {

@@ -59,3 +59,13 @@ test("gathers every page of a list", async () => {
   });
   expect(await api.getAll("/admin/people")).toHaveLength(150);
 });
+
+test("sends a file as a form, without a content type of its own", async () => {
+  save("now");
+  global.fetch.mockResolvedValue(reply(200, { rows: [] }));
+  await api.upload("/admin/handyman-list/upload", new File(["a"], "a.csv"), { apply: false });
+  const [url, { body, headers }] = global.fetch.mock.calls[0];
+  expect(String(url)).toContain("apply=false");
+  expect(body.get("file").name).toBe("a.csv");
+  expect(headers).not.toHaveProperty("Content-Type");
+});

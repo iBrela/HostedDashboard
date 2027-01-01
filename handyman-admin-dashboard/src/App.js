@@ -8,6 +8,7 @@ import AcceptInvite from "./pages/AcceptInvite";
 import AdminSettings from "./pages/AdminSettings";
 import Dashboard from "./pages/Dashboard";
 import ForgotPassword from "./pages/ForgotPassword";
+import HandymanList from "./pages/HandymanList";
 import HandymanVerification from "./pages/HandymanVerification";
 import JobManagement from "./pages/JobManagement";
 import Login from "./pages/Login";
@@ -44,6 +45,7 @@ export default function App() {
       <Route path="/accept-invite" element={<AcceptInvite />} />
       <Route element={<StaffOnly />}>
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/handyman-list" element={<HandymanList />} />
         <Route path="/handyman-verification" element={<HandymanVerification />} />
         <Route path="/user-verification" element={<UserVerification />} />
         <Route path="/user-management" element={<UserManagement />} />

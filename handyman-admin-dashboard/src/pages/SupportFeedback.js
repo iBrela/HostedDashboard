@@ -45,14 +45,14 @@ function TicketModal({ ticket, onHide, onChanged }) {
   const reply = async (event) => {
     event.preventDefault();
     if (await run(() => post(`/admin/support/${ticket.id}/replies`, { message }),
-      `Saved. ${ticket.email} will get it in the app and by email.`)) setMessage("");
+      ticket.email ? `Saved. ${ticket.email} will get it in the app and by email.` : "Saved. They will get it in the app.")) setMessage("");
   };
 
   return (
     <Modal show onHide={onHide} centered scrollable>
       <Modal.Header closeButton><Modal.Title>{ticket.subject}</Modal.Title></Modal.Header>
       <Modal.Body>
-        <div className="mb-2"><strong>From:</strong> {ticket.name || "No account"} ({ticket.email})</div>
+        <div className="mb-2"><strong>From:</strong> {ticket.name || "No account"}{ticket.email && ` (${ticket.email})`}</div>
         <div className="mb-2"><strong>Category:</strong> {ticket.category}</div>
         <div className="mb-2"><strong>Sent:</strong> {formatDateTime(ticket.createdAt)}</div>
         <div className="mb-3 p-2 bg-light border rounded" style={{ whiteSpace: "pre-wrap" }}>{ticket.message}</div>

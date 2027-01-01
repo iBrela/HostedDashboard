@@ -4,6 +4,7 @@ import HandymanLogo from "../assets/handyman_fakeLogo.png";
 import {
   FaHome,
   FaUserCheck,
+  FaIdCard,
   FaUsers,
   FaToolbox,
   FaChartBar,
@@ -23,6 +24,9 @@ const Sidebar = () => {
       <nav className="nav flex-column">
         <NavLink to="/dashboard" className="nav-link">
           <FaHome className="me-2" /> Home
+        </NavLink>
+        <NavLink to="/handyman-list" className="nav-link">
+          <FaIdCard className="me-2" /> Handyman List
         </NavLink>
         <NavLink to="/handyman-verification" className="nav-link">
           <FaUserCheck className="me-2" /> Handyman Verification

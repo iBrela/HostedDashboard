@@ -114,7 +114,7 @@ export default function PeopleTable({ role, reportName, toolbar }) {
                 <td>{startIndex + index + 1}</td>
                 <td>{person.name}</td>
                 <td>
-                  <div style={{ overflowWrap: "anywhere", minWidth: 150 }}>{person.email}</div>
+                  <div style={{ overflowWrap: "anywhere", minWidth: 150 }}>{person.email || "No email"}</div>
                   <div className="small text-muted">{person.phone || "No phone"}</div>
                 </td>
                 <td>{formatAddress(person.address) || "—"}</td>

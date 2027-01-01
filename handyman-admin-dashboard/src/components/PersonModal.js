@@ -105,7 +105,7 @@ export default function PersonModal({ id, role, onHide }) {
                     return (
                       <Form.Group as={Col} md={6} className="mb-3" key={key} controlId={`person-${key}`}>
                         <Form.Label>{label}</Form.Label>
-                        <Form.Control value={form[key]} disabled={locked} required={key !== "phone"}
+                        <Form.Control value={form[key]} disabled={locked} required={Boolean(person[key]) || key === "firstName"}
                           onChange={(event) => setForm({ ...form, [key]: event.target.value })} />
                         {locked && <Form.Text>Only admins can change how someone logs in.</Form.Text>}
                       </Form.Group>
