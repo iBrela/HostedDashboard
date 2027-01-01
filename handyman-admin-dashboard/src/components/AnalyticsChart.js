@@ -27,11 +27,12 @@ const AnalyticsChart = ({ data, dataKey, stroke, label }) => {
           <Tooltip />
           <Legend />
           <Line
+            isAnimationActive={false}
             type="monotone"
             dataKey={dataKey}
             stroke={stroke}
             strokeWidth={2}
-            dot={false}
+            dot={{ r: 3 }}
           />
         </LineChart>
       </ResponsiveContainer>

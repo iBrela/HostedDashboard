@@ -16,7 +16,6 @@ describe("AI assignment loading state", () => {
         error=""
         providers={[]}
         selectedProviderId={null}
-        jobStatus="Open"
       />
     );
 
@@ -83,9 +82,8 @@ describe("provider ranking evidence", () => {
         review={review}
         loading={false}
         error=""
-        providers={[{ handymanId: "provider-1", firstName: "Rafi", lastName: "Khan" }]}
+        providers={[{ handymanId: "provider-1", name: "Rafi Khan" }]}
         selectedProviderId={null}
-        jobStatus="Open"
         onSelectProvider={() => {}}
       />
     );

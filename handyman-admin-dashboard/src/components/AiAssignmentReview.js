@@ -4,7 +4,6 @@ import {
   humanize,
 } from "../domain/assignmentPresentation";
 import ProviderMatchCard from "./ProviderMatchCard";
-import { jobStatusLabel, normalizeJobStatus } from "../utils/jobStatus";
 
 const MATCHING_STAGES = [
   {
@@ -37,13 +36,6 @@ const tagPalette = {
 };
 
 const urgencyTone = (urgency) => urgency === "CRITICAL" ? "red" : urgency === "HIGH" ? "yellow" : "green";
-const jobStatusTone = (status) => {
-  const normalized = normalizeJobStatus(status, "Open");
-  if (normalized === "Done") return "green";
-  if (["Cancelled", "Inactive"].includes(normalized)) return "red";
-  if (["Offered", "Accepted", "In-progress"].includes(normalized)) return "blue";
-  return "yellow";
-};
 
 function Tag({ tone = "blue", children }) {
   const colors = tagPalette[tone];
@@ -159,7 +151,6 @@ export default function AiAssignmentReview({
   error,
   providers,
   selectedProviderId,
-  jobStatus,
   onSelectProvider,
   onViewProvider,
   onRetry,
@@ -173,7 +164,7 @@ export default function AiAssignmentReview({
   if (!review) return null;
 
   const { triage, ranking } = review;
-  const providerMap = Object.fromEntries(providers.map((provider) => [provider.handymanId || provider.id, provider]));
+  const providerMap = Object.fromEntries(providers.map((provider) => [provider.handymanId, provider]));
   const assignable = triage.triageStatus === "READY_FOR_ASSIGNMENT";
   const provisional = triage.triageStatus === "NEEDS_INFO";
   const alternatives = ranking.alternatives || [];
@@ -184,7 +175,6 @@ export default function AiAssignmentReview({
   return (
     <section aria-label="AI assignment review">
       <div className="d-flex flex-wrap gap-2 mb-3">
-        <Tag tone={jobStatusTone(jobStatus)}>Job status: {jobStatusLabel(jobStatus)}</Tag>
         <Tag>Category: {triage.categoryId || "Unclear"}</Tag>
         <Tag tone={urgencyTone(triage.urgency)}>Urgency: {humanize(triage.urgency)}</Tag>
         <Tag tone={assignable ? "green" : "yellow"}>Status: {humanize(triage.triageStatus)}</Tag>
@@ -228,9 +218,7 @@ export default function AiAssignmentReview({
       ) : displayedCandidates.slice(0, 5).map((candidate) => {
         const provider = providerMap[candidate.providerId];
         const selected = selectedProviderId === candidate.providerId;
-        const providerName = provider
-          ? `${provider.firstName || ""} ${provider.lastName || ""}`.trim() || provider.email
-          : candidate.providerId;
+        const providerName = provider?.name || "Unknown handyman";
         return (
           <ProviderMatchCard
             key={candidate.providerId}

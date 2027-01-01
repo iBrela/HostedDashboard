@@ -21,10 +21,6 @@ if ! curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null; then
 fi
 ollama pull "$MODEL_NAME"
 
-if [ ! -d "$PROJECT_ROOT/handyman-admin-dashboard/node_modules" ]; then
-  (cd "$PROJECT_ROOT/handyman-admin-dashboard" && npm ci)
-fi
-
 (
   cd "$PROJECT_ROOT/handyman-admin-dashboard"
   npm_config_cache="$NPM_CACHE" \
@@ -69,22 +65,10 @@ AI_PID=$!
 ) &
 WORKER_PID=$!
 
-(
-  cd "$PROJECT_ROOT/handyman-admin-dashboard"
-  REACT_APP_USE_LOCAL_FIXTURES=false \
-  REACT_APP_LOCAL_AI_SERVICE_URL=http://127.0.0.1:8080 \
-  REACT_APP_FIREBASE_DATABASE_EMULATOR_HOST=127.0.0.1:9000 \
-  REACT_APP_FIREBASE_AUTH_EMULATOR_URL=http://127.0.0.1:9099 \
-  npm start
-) &
-DASHBOARD_PID=$!
-
 echo "Firebase UI: http://127.0.0.1:4000"
-echo "Dashboard:   http://127.0.0.1:3000/job-management"
-echo "Login:       admin@example.com / admin123"
 
 cleanup() {
-  kill "$AI_PID" "$WORKER_PID" "$DASHBOARD_PID" "$EMULATOR_PID" 2>/dev/null || true
+  kill "$AI_PID" "$WORKER_PID" "$EMULATOR_PID" 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
 wait

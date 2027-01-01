@@ -12,16 +12,8 @@ import {
 } from "react-icons/fa";
 import "../styles/Sidebar.css";
 import AdminProfileHeader from "../components/AdminProfileHeader";
-//import state management
-import { useUser } from "../context/UserContext"; // Assuming you have a UserContext to manage user state
 
 const Sidebar = () => {
-  const { currentUser } = useUser();
-  // Check if the user is logged in
-  if (!currentUser) {
-    return null; // or redirect to login page
-  }
-  // Check if the user is an admin
   return (
     <div className="sidebar bg-white p-3 vh-100 shadow-sm">
       <div className="text-center mb-4">
@@ -63,7 +55,7 @@ const Sidebar = () => {
         </NavLink>
       </nav>
       <div className="sidebar-footer">
-        <AdminProfileHeader user={currentUser} />
+        <AdminProfileHeader />
       </div>
     </div>
   );

@@ -1,25 +1,16 @@
-import {
-  canArchiveJob,
-  isAssignmentOpen,
-  jobStatusLabel,
-  normalizeJobStatus,
-} from "./jobStatus";
+import { canAssign, canCancel, canWithdrawOffer, jobStatusLabel } from "./jobStatus";
 
-describe("job status", () => {
-  test.each(["In Progress", "In-progress", "in_progress"])(
-    "normalizes %s",
-    (status) => expect(normalizeJobStatus(status)).toBe("In-progress")
-  );
+test("uses a friendly label", () => expect(jobStatusLabel("in_progress")).toBe("In Progress"));
 
-  test("uses a friendly display label", () => {
-    expect(jobStatusLabel("In-progress")).toBe("In Progress");
-  });
-
-  test("only archives unassigned open jobs", () => {
-    expect(canArchiveJob()).toBe(false);
-    expect(isAssignmentOpen({ jobStatus: "open" })).toBe(true);
-    expect(canArchiveJob({ jobStatus: "Open" })).toBe(true);
-    expect(canArchiveJob({ jobStatus: "Open", assignedTo: "provider-1" })).toBe(false);
-    expect(canArchiveJob({ jobStatus: "Offered" })).toBe(false);
-  });
+test.each([
+  ["open", true, false, true],
+  ["offered", false, true, true],
+  ["accepted", false, true, true],
+  ["in_progress", false, false, true],
+  ["awaiting_payment", false, false, true],
+  ["done", false, false, false],
+  ["cancelled", false, false, false],
+])("knows what staff can do with a job that is %s", (status, assign, withdraw, cancel) => {
+  const job = { status };
+  expect([canAssign(job), canWithdrawOffer(job), canCancel(job)]).toEqual([assign, withdraw, cancel]);
 });

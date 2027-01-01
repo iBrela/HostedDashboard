@@ -1,69 +1,29 @@
 import React from "react";
-import { Alert } from "react-bootstrap";
-
-import { buildProviderProfile } from "../domain/providerProfile";
 import { formatDateTime } from "../utils/jobPresentation";
 import ProviderMatchCard from "./ProviderMatchCard";
 
-const methodLabel = (method) => {
-  if (method === "AUTO_AI_RECOMMENDED") return "Automatically assigned";
-  if (method === "AI_RECOMMENDED") return "AI recommendation approved";
-  if (method === "MANUAL_OVERRIDE") return "Manually assigned";
-  return "Assigned";
-};
-
-export default function AssignedProviderSummary({
-  job,
-  provider,
-  jobs = [],
-  reviews = [],
-  onViewProvider,
-}) {
-  if (!job?.assignedTo && !job?.assignment?.providerId && !job?.assignment?.assignedTo) {
-    return null;
-  }
-
-  const audit = job.assignmentAudit || null;
-  const candidate = audit?.candidate || null;
-  const profile = provider ? buildProviderProfile(provider, jobs, reviews) : null;
-  const providerName = profile?.name || audit?.providerName || "Assigned provider";
+/** Who the job was offered to, by whom and why. */
+export default function AssignedProviderSummary({ assignment, onViewProvider }) {
+  const { suggestion } = assignment;
+  const provider = { handymanId: assignment.handymanId, name: assignment.handymanName };
   return (
     <section className="mt-3">
-      <div className="d-flex justify-content-between align-items-start gap-3 flex-wrap">
-        <div>
-          <div className="small text-muted">{methodLabel(job.assignmentMethod || audit?.method)}</div>
-          {!candidate && <h6 className="mb-1">{providerName}</h6>}
-          <div className="small text-muted">
-            Assigned {formatDateTime(job.assignedAt || audit?.recordedAt)}
-          </div>
-        </div>
+      <div className="small text-muted">
+        {assignment.method === "auto" ? "Assigned automatically" : `Assigned by ${assignment.assignedBy || "staff"}`}
+        {" · "}{formatDateTime(assignment.createdAt)}
       </div>
-
-      {audit?.triage?.issueSummary && (
-        <div className="mt-3">
-          <div className="small text-muted">Job interpretation</div>
-          <div>{audit.triage.issueSummary}</div>
-        </div>
-      )}
-
-      {candidate ? (
+      {assignment.overrideReason && <div className="mt-2">Reason given: {assignment.overrideReason}</div>}
+      {suggestion ? (
         <>
-          <div className="mt-3 mb-2">
-            <div className="fw-semibold">Why this provider was selected</div>
-          </div>
-          <ProviderMatchCard
-            candidate={candidate}
-            provider={provider}
-            providerName={providerName}
-            selected
-            showSelect={false}
-            onViewProvider={onViewProvider}
-          />
+          {suggestion.issueSummary && <div className="mt-2">{suggestion.issueSummary}</div>}
+          <div className="fw-semibold mt-3 mb-2">What the AI said about this handyman</div>
+          <ProviderMatchCard candidate={suggestion} provider={provider} providerName={provider.name} selected
+            showSelect={false} onViewProvider={onViewProvider} />
         </>
       ) : (
-        <Alert variant="light" className="border mt-3 mb-0 py-2">
-          This assignment has no saved ranking snapshot. The current Firebase provider profile is still available above.
-        </Alert>
+        <button type="button" className="btn btn-link p-0 mt-1" onClick={() => onViewProvider(provider)}>
+          {provider.name}
+        </button>
       )}
     </section>
   );

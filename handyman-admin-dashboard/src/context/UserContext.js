@@ -1,67 +1,33 @@
-// src/context/UserContext.js
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
-import { onAuthStateChanged, signOut } from "firebase/auth";
-import { auth, loadAdminProfile } from "../firebase";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import * as api from "../api";
 
 const UserContext = createContext();
 
 export const UserProvider = ({ children }) => {
-  const navigate = useNavigate();
-  const [currentUser, setCurrentUser] = useState(() => {
+  const [currentUser, setCurrentUser] = useState(null);
+  const [checking, setChecking] = useState(api.hasSession);
+  const [error, setError] = useState("");
+
+  const check = useCallback(async () => {
+    if (!api.hasSession()) return;
+    setChecking(true);
+    setError("");
     try {
-      const stored = localStorage.getItem("currentUser");
-      return stored ? JSON.parse(stored) : null;
-    } catch {
-      return null;
+      setCurrentUser(await api.loadMe());
+    } catch (err) {
+      if (api.hasSession()) setError(err.message); // still logged in, but the server can't be reached
+    } finally {
+      setChecking(false);
     }
-  });
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (!firebaseUser) {
-        setCurrentUser(null);
-        localStorage.removeItem("currentUser");
-        localStorage.removeItem("isLoggedIn");
-        localStorage.removeItem("userRole");
-        return;
-      }
-
-      try {
-        const profile = await loadAdminProfile(firebaseUser.uid);
-
-        if (!profile || profile.status !== "active") {
-          setCurrentUser(null);
-          return;
-        }
-
-        setCurrentUser(profile);
-        localStorage.setItem("currentUser", JSON.stringify(profile));
-        localStorage.setItem("isLoggedIn", "true");
-        localStorage.setItem("userRole", profile.role);
-      } catch (err) {
-        console.error("Failed to load admin profile:", err);
-      }
-    });
-
-    return () => unsubscribe();
   }, []);
 
-  const logout = useCallback(async () => {
-    try {
-      await signOut(auth);
-    } catch (err) {
-      console.error("Logout error:", err);
-    }
-    localStorage.removeItem("currentUser");
-    localStorage.removeItem("isLoggedIn");
-    localStorage.removeItem("userRole");
-    setCurrentUser(null);
-    navigate("/");
-  }, [navigate]);
+  useEffect(() => {
+    check();
+    return api.onSessionEnd(() => setCurrentUser(null));
+  }, [check]);
 
   return (
-    <UserContext.Provider value={{ currentUser, setCurrentUser, logout }}>
+    <UserContext.Provider value={{ currentUser, setCurrentUser, checking, error, retry: check, logout: api.logout }}>
       {children}
     </UserContext.Provider>
   );

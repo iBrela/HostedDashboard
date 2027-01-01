@@ -1,47 +1,18 @@
-export const JOB_STATUS_OPTIONS = Object.freeze([
-  { value: "Open", label: "Open" },
-  { value: "Offered", label: "Offered" },
-  { value: "Accepted", label: "Accepted" },
-  { value: "In-progress", label: "In Progress" },
-  { value: "Done", label: "Done" },
-  { value: "Cancelled", label: "Cancelled" },
-  { value: "Inactive", label: "Inactive" },
-]);
-
-const STATUS_ALIASES = Object.freeze({
-  open: "Open",
-  offered: "Offered",
-  pending: "Pending",
-  accepted: "Accepted",
-  "in progress": "In-progress",
-  "in-progress": "In-progress",
-  in_progress: "In-progress",
-  done: "Done",
-  completed: "Done",
-  complete: "Done",
-  cancelled: "Cancelled",
-  canceled: "Cancelled",
-  inactive: "Inactive",
+// The backend's job statuses, in order. tone: see StatusTag.
+export const JOB_STATUSES = Object.freeze({
+  open: { label: "Open", tone: "amber" },
+  offered: { label: "Offered", tone: "blue" },
+  accepted: { label: "Accepted", tone: "blue" },
+  in_progress: { label: "In Progress", tone: "blue" },
+  awaiting_payment: { label: "Awaiting Payment", tone: "blue" },
+  done: { label: "Done", tone: "mint" },
+  cancelled: { label: "Cancelled", tone: "red" },
 });
 
-export function normalizeJobStatus(value, fallback = "") {
-  const text = String(value || "").trim();
-  if (!text) return fallback;
-  return STATUS_ALIASES[text.toLowerCase()] || text;
-}
+export const jobStatusLabel = (status) => JOB_STATUSES[status]?.label || status;
+export const jobStatusTone = (status) => JOB_STATUSES[status]?.tone || "grey";
 
-export function jobStatusLabel(value, fallback = "Open") {
-  const status = normalizeJobStatus(value, fallback);
-  return status === "In-progress" ? "In Progress" : status;
-}
-
-export function isAssignmentOpen(job) {
-  if (!job) return false;
-  return normalizeJobStatus(job?.jobStatus, "Open") === "Open";
-}
-
-export function canArchiveJob(job) {
-  if (!job) return false;
-  const providerId = job?.assignedTo || job?.assignment?.providerId || job?.assignment?.assignedTo;
-  return isAssignmentOpen(job) && !providerId;
-}
+export const canAssign = (job) => job.status === "open";
+export const canEdit = (job) => job.status === "open";
+export const canWithdrawOffer = (job) => ["offered", "accepted"].includes(job.status);
+export const canCancel = (job) => !["done", "cancelled"].includes(job.status);

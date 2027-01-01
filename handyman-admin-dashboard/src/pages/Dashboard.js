@@ -1,233 +1,124 @@
-import React, { useEffect, useState } from "react";
-import { ref, onValue } from "firebase/database";
-import { database } from "../firebase";
-import "../styles/DashboardContent.css";
+import React from "react";
+import { Alert, Spinner } from "react-bootstrap";
+import {
+  Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+} from "recharts";
 import StickyHeader from "../components/StickyHeader";
+import { categoryName } from "../constants/jobCategories";
+import "../styles/DashboardContent.css";
+import useApi from "../useApi";
+import { formatBudget } from "../utils/jobPresentation";
+import { monthName } from "../utils/months";
 
-import {
-  ArrowUpRight, ArrowDownRight, Check, Square, Circle, Diamond
-} from "lucide-react";
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell
-} from 'recharts';
+const COLORS = ["#4f46e5", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#3b82f6"];
+const LIVE = ["job.updated", "person.updated", "ticket.updated", "payment.needs_attention"];
 
-const iconMap = {
-  UserGroupIcon: Square,
-  ChartBarIcon: ArrowUpRight,
-  UserAddIcon: ArrowDownRight,
-  BriefcaseIcon: Diamond,
-  DocumentTextIcon: Circle,
-  CheckCircleIcon: Check,
-};
+const MonthlyBars = ({ title, data, dataKey, name, fill }) => (
+  <div className="chart-card">
+    <h2 className="chart-title">{title}</h2>
+    <ResponsiveContainer width="100%" height={300}>
+      <BarChart data={data}>
+        <CartesianGrid strokeDasharray="3 3" />
+        <XAxis dataKey="month" tickFormatter={(month) => monthName(month).slice(0, 3)} />
+        <YAxis allowDecimals={false} />
+        <Tooltip labelFormatter={monthName} />
+        <Bar isAnimationActive={false} dataKey={dataKey} name={name} fill={fill} />
+      </BarChart>
+    </ResponsiveContainer>
+  </div>
+);
 
-const currentUser = (() => {
-  try {
-    return JSON.parse(localStorage.getItem("currentUser"));
-  } catch {
-    return null;
+export default function Dashboard() {
+  const stats = useApi("/admin/stats", {}, LIVE);
+  const report = useApi("/admin/reports", {}, LIVE);
+  const error = stats.error || report.error;
+  const header = <StickyHeader pageTitle="Dashboard Overview" />;
+
+  if (!stats.data || !report.data) {
+    return (
+      <>
+        {header}
+        <div className="p-4">{error ? <Alert variant="danger">{error.message}</Alert> : <Spinner animation="border" />}</div>
+      </>
+    );
   }
-})();
-const COLORS = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#3b82f6'];
 
-const Dashboard = () => {
-  const [dashboardData, setDashboardData] = useState(null);
-
-  useEffect(() => {
-    const dashboardRef = ref(database, "dashboard_content");
-    onValue(dashboardRef, (snapshot) => {
-      if (snapshot.exists()) {
-        setDashboardData(snapshot.val());
-      }
-    });
-  }, []);
-
-  if (!dashboardData) return <div>Loading dashboard...</div>;
-
-  // Process data for display
-  const { stats = [], job_per_month = [], user_trend = [] } = dashboardData;
-
-  // Process and sort hot categories by count
-  const hotCategories = [...(dashboardData.hot_categories || [])]
-    .sort((a, b) => b.count - a.count)
-    .map((category, index) => ({
-      ...category,
-      rank: index + 1
-    }));
-
-  // Process and sort top locations by count
-  const topLocations = [...(dashboardData.top_locations || [])]
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 6); // Limit to top 6 locations
-
-  // Process and sort top performers by jobs completed
-  const topPerformers = [...(dashboardData.top_performers || [])]
-    .sort((a, b) => b.jobs - a.jobs)
-    .slice(0, 6); // Limit to top 6 performers
-
-  // Process job overview data
-  const jobOverview = [...(dashboardData.job_overview || [])]
-    .sort((a, b) => b.active - a.active)
-    .map((job, index) => ({
-      ...job,
-      rank: index + 1,
-      trend: index < 3 ? 'up' : 'down' // Top 3 are trending up
-    }));
+  const { jobs } = stats.data;
+  const { categories, areas, topHandymen } = report.data;
+  const active = (jobs.offered || 0) + (jobs.accepted || 0) + (jobs.in_progress || 0) + (jobs.awaiting_payment || 0);
+  const cards = [
+    ["Customers", stats.data.customers],
+    ["Handymen", stats.data.handymen],
+    ["Waiting for verification", stats.data.handymenWaiting],
+    ["Open jobs", jobs.open || 0],
+    ["Jobs under way", active],
+    ["Jobs done", jobs.done || 0],
+    ["Support requests to answer", stats.data.ticketsOpen],
+    ["Payments to check", stats.data.paymentsToCheck],
+    ["Paid in total", formatBudget(stats.data.paidTotal)],
+  ];
 
   return (
     <>
-      <StickyHeader currentUser={currentUser} className="mb-4" pageTitle="Dashboard Overview" />
-
-
-
-
+      {header}
       <div className="dashboard-container">
-
-
-
-
-        {/* Stat Cards */}
+        {error && <Alert variant="warning">{error.message} These numbers may be out of date.</Alert>}
         <div className="stats-grid">
-          {stats.map(stat => {
-            const Icon = iconMap[stat.icon] || Square;
-            return (
-              <div className="stat-card" key={stat.id}>
-                <div className="stat-title">{stat.title}</div>
-                <div className="stat-value">
-                  {stat.value}
-                  {stat.trend === 'up' ? (
-                    <ArrowUpRight className="text-green-500" size={20} />
-                  ) : stat.trend === 'down' ? (
-                    <ArrowDownRight className="text-red-500" size={20} />
-                  ) : (
-                    <Icon className={stat.color} size={20} />
-                  )}
-                </div>
-              </div>
-            );
-          })}
+          {cards.map(([title, value]) => (
+            <div className="stat-card" key={title}>
+              <div className="stat-title">{title}</div>
+              <div className="stat-value">{value}</div>
+            </div>
+          ))}
         </div>
 
         <div className="main-content">
-          {/* LEFT SIDE */}
           <div className="left-column">
             <div className="charts-grid">
-              {/* Job per Month */}
-              <div className="chart-card">
-                <h2 className="chart-title">Jobs Per Month</h2>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={job_per_month}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="jobs" fill="#4f46e5" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-
-              {/* User Trend */}
-              <div className="chart-card">
-                <h2 className="chart-title">User Registrations</h2>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={user_trend}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="users" fill="#10b981" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              <MonthlyBars title="Jobs Per Month" data={stats.data.months} dataKey="jobs" name="Jobs" fill="#4f46e5" />
+              <MonthlyBars title="User Registrations" data={stats.data.months} dataKey="signups" name="People"
+                fill="#10b981" />
             </div>
-
-
-            
-
-            {/* Job Overview Section */}
             <div className="chart-card">
-              <h2 className="chart-title">Job Postings Overview by Category</h2>
-
-                
-              {jobOverview.map((job, i) => (
-                <div className="job-category-item" key={i}>
+              <h2 className="chart-title">Jobs by Category</h2>
+              {categories.length === 0 && <p className="text-muted">No jobs yet.</p>}
+              {categories.map(({ category, active: now, applicants, total }, index) => (
+                <div className="job-category-item" key={category}>
                   <div className="category-info">
-                    <span
-                      className={`text-${job.trend === 'up' ? 'green' : 'red'}-500`}
-                      title={job.trend === 'up' ? "Trending Up" : "Trending Down"}
-                    >
-                      {job.trend === 'up' ? '↑' : '↓'}
-                    </span>
-                    <div className="category-name">
-                      {job.name}
-                      <span className="category-rank">#{job.rank}</span>
-                    </div>
+                    <span className="category-rank">#{index + 1}</span>
+                    <div className="category-name">{categoryName(category)}</div>
                   </div>
-                  <div className="category-stats">
-                    {job.active} Active, {job.quoted} Being Quoted
-                  </div>
+                  <div className="category-stats">{total} in total, {now} active, {applicants} applications waiting</div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* RIGHT SIDE */}
           <div className="right-column">
-            {/* Top Locations Pie */}
             <div className="chart-card">
-              <h2 className="chart-title">Top Locations</h2>
-              <ResponsiveContainer width="100%" height={300}>
-                <PieChart>
-                  <Pie
-                    data={topLocations}
-                    dataKey="count"
-                    nameKey="name"
-                    outerRadius={100}
-                    fill="#8884d8"
-                    label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                  >
-                    {topLocations.map((_, index) => (
-                      <Cell key={index} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(value, name, props) => [
-                    value, 
-                    props.payload.name
-                  ]} />
-                </PieChart>
-              </ResponsiveContainer>
+              <h2 className="chart-title">Top Areas</h2>
+              {areas.length === 0 ? <p className="text-muted">No jobs yet.</p> : (
+                <ResponsiveContainer width="100%" height={300}>
+                  <PieChart>
+                    <Pie isAnimationActive={false} data={areas} dataKey="jobs" nameKey="area" outerRadius={80}
+                      label={({ name, value }) => `${name}: ${value}`}>
+                      {areas.map(({ area }, index) => <Cell key={area} fill={COLORS[index]} />)}
+                    </Pie>
+                    <Tooltip />
+                  </PieChart>
+                </ResponsiveContainer>
+              )}
             </div>
-
-            {/* Top Performers */}
             <div className="chart-card">
-              <h2 className="chart-title">Top Performers</h2>
-              {topPerformers.map((perf, i) => (
-                <div className="performer-item" key={i}>
+              <h2 className="chart-title">Top Handymen</h2>
+              {topHandymen.length === 0 && <p className="text-muted">No finished jobs yet.</p>}
+              {topHandymen.map((person, index) => (
+                <div className="performer-item" key={person.id}>
                   <div className="performer-info">
-                    <span className="performer-rank">#{perf.rank}</span>
-                    <span>{perf.name}</span>
+                    <span className="performer-rank">#{index + 1}</span> <span>{person.name}</span>
                   </div>
                   <div className="performer-rating">
-                    <Check className="text-green-500" size={16} /> {perf.rating} ⭐
-                    <span className="ml-2 text-sm text-gray-500">({perf.jobs} jobs)</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Hot Categories */}
-            <div className="chart-card">
-              <h2 className="chart-title">Hot Categories</h2>
-              {hotCategories.map((category, i) => (
-                <div className="job-category-item" key={i}>
-                  <div className="category-info">
-                    <span className="category-rank">#{category.rank}</span>
-                    <div className="category-name">
-                      {category.name}
-                    </div>
-                  </div>
-                  <div className="category-stats">
-                    <span className="category-count">{category.count}</span> jobs
+                    {person.rating ? `${person.rating.toFixed(1)} ⭐` : "Not rated"} ({person.completedJobs} jobs)
                   </div>
                 </div>
               ))}
@@ -237,6 +128,4 @@ const Dashboard = () => {
       </div>
     </>
   );
-};
-
-export default Dashboard;
+}

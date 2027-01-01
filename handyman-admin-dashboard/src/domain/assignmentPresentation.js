@@ -1,5 +1,3 @@
-import { PROVIDER_WORKLOAD_LIMIT } from "./workloadPolicy";
-
 export const FACTOR_LABELS = Object.freeze({
   relevantExperience: "Relevant experience",
   rating: "Customer rating",
@@ -43,7 +41,7 @@ export const factorEvidence = (name, evidence = {}) => {
   }
   if (name === "availability") {
     const availability = evidence.availability || {};
-    return `${availability.activeJobs || 0} of ${PROVIDER_WORKLOAD_LIMIT} job slots in use`;
+    return `${availability.activeJobs || 0} of ${availability.maxConcurrentJobs} job slots in use`;
   }
   const distance = evidence.distance || {};
   if (distance.distanceKm === null || distance.distanceKm === undefined) {

@@ -19,8 +19,8 @@ Provider constraints are never delegated to the model.
 
 The Firebase worker runs separately from the Dashboard, so automatic assignment
 does not depend on an administrator keeping the page open. Use the isolated test
-environment in `docs/LOCAL_SETUP.md` to run the Dashboard, emulators, AI API, and
-worker together.
+environment in `docs/LOCAL_SETUP.md` to run the emulators, AI API, and worker
+together.
 
 ## Run
 

@@ -33,6 +33,11 @@ if [ ! -d "$PROJECT_ROOT/handyman-admin-dashboard/node_modules" ]; then
   (cd "$PROJECT_ROOT/handyman-admin-dashboard" && npm ci)
 fi
 
+if ! curl --silent --fail http://localhost:8000/health >/dev/null; then
+  echo "The backend isn't running on port 8000, so nobody can log in yet."
+  echo "Start it as described in the HandymanBackend README."
+fi
+
 echo "AI API:    http://127.0.0.1:8080"
 echo "Dashboard: http://127.0.0.1:3000/job-management"
 
@@ -47,8 +52,6 @@ AI_PID=$!
 
 (
   cd "$PROJECT_ROOT/handyman-admin-dashboard"
-  REACT_APP_USE_LOCAL_FIXTURES=false \
-  REACT_APP_LOCAL_AI_SERVICE_URL=http://127.0.0.1:8080 \
   npm start
 ) &
 DASHBOARD_PID=$!
